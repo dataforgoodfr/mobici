@@ -91,12 +91,33 @@ describe('expired magic link cleanup', () => {
     }
 
     const task = payload.config.jobs.tasks!.find((t) => t.slug === 'delete-expired-magic-links')!
-    expect(task.schedule).toHaveLength(1)
+    // `autoRun` is what makes the server pick the schedule's queue up at all.
+    expect(payload.config.jobs.autoRun).toContainEqual({ queue: task.schedule![0].queue })
     await payload.jobs.queue({ task: 'delete-expired-magic-links', input: {} })
     await payload.jobs.run()
 
     expect(await rows(address('old'))).toHaveLength(0)
     expect(await rows(address('recent'))).toHaveLength(1)
     expect(await rows(address('live'))).toHaveLength(1)
+  })
+
+  it('schedules again after a run that never finished', async () => {
+    const jobs = {
+      collection: 'payload-jobs' as const,
+      where: { taskSlug: { equals: 'delete-expired-magic-links' } },
+    }
+    await payload.db.deleteMany(jobs)
+    await payload.jobs.handleSchedules()
+    // What a process killed mid-run leaves behind.
+    await payload.db.updateMany({
+      ...jobs,
+      data: { processing: true, updatedAt: new Date(Date.now() - 25 * 3600_000).toISOString() },
+    })
+
+    await payload.jobs.handleSchedules()
+
+    const { docs } = await payload.find(jobs)
+    expect(docs.map((job) => job.processing)).toEqual([false])
+    await payload.db.deleteMany(jobs)
   })
 })
