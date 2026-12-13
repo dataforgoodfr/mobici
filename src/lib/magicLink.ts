@@ -12,6 +12,7 @@ import { createSubmission, readPendingSubmission } from '@/lib/submissions'
 import type { Citizen, MagicLink } from '@/payload-types'
 
 const MAGIC_LINK_TTL_MS = 30 * 60 * 1000 // 30 min — distinct from the 6-month session TTL
+const MAGIC_LINK_THROTTLE_MS = 60 * 1000 // one link per email in this window
 
 const hashToken = (rawToken: string): string => createHash('sha256').update(rawToken).digest('hex')
 
@@ -62,6 +63,25 @@ export const createMagicLink = async (
   })
 
   return { rawToken, expiresAt }
+}
+
+/**
+ * Whether this email got a link too recently to be sent another. Count-then-insert,
+ * so simultaneous requests can both pass: it limits volume, not exactness.
+ */
+export const wasMagicLinkJustSent = async (
+  req: PayloadRequest,
+  email: string,
+): Promise<boolean> => {
+  const { totalDocs } = await req.payload.count({
+    collection: 'magic-links',
+    where: {
+      email: { equals: email },
+      createdAt: { greater_than: new Date(Date.now() - MAGIC_LINK_THROTTLE_MS).toISOString() },
+    },
+    req,
+  })
+  return totalDocs > 0
 }
 
 /**

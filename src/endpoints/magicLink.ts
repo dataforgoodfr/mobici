@@ -1,7 +1,13 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
-import { consumeMagicLink, deadLinkRedirect, getServerURL, sendMagicLink } from '@/lib/magicLink'
+import {
+  consumeMagicLink,
+  deadLinkRedirect,
+  getServerURL,
+  sendMagicLink,
+  wasMagicLinkJustSent,
+} from '@/lib/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import { isLocale, type Locale, PUBLIC_LOCALES } from '@/lib/locale'
 import type { MagicLink } from '@/payload-types'
@@ -74,6 +80,14 @@ export const issueMagicLink = async (
     return Response.json(
       { error: `Ton pseudo est trop long (${MAX_PSEUDO_LENGTH} caractères maximum).` },
       { status: 400 },
+    )
+  }
+
+  // An explicit refusal: answering « link-sent » would silently drop the pending action.
+  if (await wasMagicLinkJustSent(req, email)) {
+    return Response.json(
+      { error: "Un lien vient d'être envoyé, réessaie dans une minute." },
+      { status: 429 },
     )
   }
 
