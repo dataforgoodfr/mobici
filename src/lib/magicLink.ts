@@ -66,8 +66,8 @@ export const createMagicLink = async (
 }
 
 /**
- * Whether this email got a link too recently to be sent another. Count-then-insert,
- * so simultaneous requests can both pass: it limits volume, not exactness.
+ * Whether this email got a link too recently to be sent another. A plain count:
+ * the caller has to keep simultaneous requests for one email apart.
  */
 export const wasMagicLinkJustSent = async (
   req: PayloadRequest,
@@ -149,10 +149,20 @@ export const sendMagicLink = async (
 
   const verifyURL = `${getServerURL()}/${lang}/connexion/confirmer?token=${encodeURIComponent(rawToken)}`
 
-  await req.payload.sendEmail({
-    to: email,
-    ...emailCopy(intent ?? { type: 'login' }, verifyURL),
-  })
+  try {
+    await req.payload.sendEmail({
+      to: email,
+      ...emailCopy(intent ?? { type: 'login' }, verifyURL),
+    })
+  } catch (error) {
+    // A link that never left must not throttle the retry.
+    await req.payload.db.deleteMany({
+      collection: 'magic-links',
+      where: { tokenHash: { equals: hashToken(rawToken) } },
+      req,
+    })
+    throw error
+  }
 
   return rawToken
 }
