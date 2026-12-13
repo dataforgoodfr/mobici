@@ -1,5 +1,5 @@
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { requestMagicLink } from '@/endpoints/magicLink'
 import config from '@/payload.config'
@@ -41,6 +41,10 @@ afterAll(async () => {
   })
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe('magic link throttle', () => {
   it('refuses a second link within the window: no row, no email', async () => {
     const email = address('repeat')
@@ -56,7 +60,30 @@ describe('magic link throttle', () => {
     })
     expect(await rows(email)).toHaveLength(1)
     expect(sendEmail).toHaveBeenCalledTimes(1)
-    sendEmail.mockRestore()
+  })
+
+  it('lets one of many simultaneous requests through, per email', async () => {
+    const emails = [address('burst-a'), address('burst-b')]
+
+    const responses = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => request(emails[i % 2])),
+    )
+
+    expect(responses.filter(({ status }) => status === 429)).toHaveLength(18)
+    for (const email of emails) expect(await rows(email)).toHaveLength(1)
+  })
+
+  it('does not throttle a retry after a failed send', async () => {
+    const email = address('smtp-down')
+    // An earlier link, still valid: the failure must not take it down too.
+    await request(email)
+    await backdate(email, 61_000)
+    vi.spyOn(payload, 'sendEmail').mockRejectedValueOnce(new Error('SMTP down'))
+
+    await expect(request(email)).rejects.toThrow('SMTP down')
+    expect(await rows(email)).toHaveLength(1)
+    expect((await request(email)).status).toBe(200)
+    expect(await rows(email)).toHaveLength(2)
   })
 
   it('accepts a new request once the window has passed', async () => {
