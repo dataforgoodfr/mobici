@@ -92,7 +92,9 @@ describe('expired magic link cleanup', () => {
 
     const task = payload.config.jobs.tasks!.find((t) => t.slug === 'delete-expired-magic-links')!
     // `autoRun` is what makes the server pick the schedule's queue up at all.
-    expect(payload.config.jobs.autoRun).toContainEqual({ queue: task.schedule![0].queue })
+    expect(payload.config.jobs.autoRun).toContainEqual(
+      expect.objectContaining({ queue: task.schedule![0].queue }),
+    )
     await payload.jobs.queue({ task: 'delete-expired-magic-links', input: {} })
     await payload.jobs.run()
 

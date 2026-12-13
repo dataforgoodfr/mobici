@@ -93,7 +93,8 @@ const config = buildConfig({
 
 export default config.then((sanitized) => {
   // Payload adds this global itself, open to any signed-in user, with no option to override it.
-  const stats = sanitized.globals.find((global) => global.slug === 'payload-jobs-stats')
-  if (stats) stats.access = { ...stats.access, read: nobody, update: nobody }
+  // `!`: better to fail at boot than to leave it open if Payload ever renames it.
+  const stats = sanitized.globals.find((global) => global.slug === 'payload-jobs-stats')!
+  Object.assign(stats.access, { read: nobody, update: nobody })
   return sanitized
 })
