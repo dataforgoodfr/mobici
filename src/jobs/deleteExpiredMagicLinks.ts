@@ -7,7 +7,7 @@ const SLUG = 'delete-expired-magic-links'
 
 const cutoff = () => new Date(Date.now() - RETENTION_MS).toISOString()
 
-export const deleteExpiredMagicLinks: TaskConfig<{ input: object; output: object }> = {
+export const deleteExpiredMagicLinks: TaskConfig<typeof SLUG> = {
   slug: SLUG,
   schedule: [
     {
