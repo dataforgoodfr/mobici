@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 import { CitizenMenu } from '@/components/auth/citizen-menu'
 import { LoginModal } from '@/components/auth/login-modal'
 import { Logo } from '@/components/brand/logo'
-import { getCitizen, toCitizenIdentity } from '@/lib/citizenSession'
+import { getVisitor, toCitizenIdentity } from '@/lib/citizenSession'
 import type { Locale } from '@/lib/locale'
 import { cn } from '@/lib/utils'
 import config from '@payload-config'
@@ -19,7 +19,7 @@ import config from '@payload-config'
  */
 export async function TopNav({ lang }: { lang: Locale }) {
   const payload = await getPayload({ config })
-  const citizen = await getCitizen(payload, await headers())
+  const { citizen, isAdmin } = await getVisitor(payload, await headers())
 
   return (
     <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper">
@@ -35,7 +35,15 @@ export async function TopNav({ lang }: { lang: Locale }) {
           >
             Mobilisations
           </Link>
-          {citizen ? (
+          {/* An admin session hides the citizen one (`citizenSessionStrategy`): say so rather than offer a login that would be ignored. */}
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink-12"
+            >
+              Admin
+            </Link>
+          ) : citizen ? (
             <CitizenMenu citizen={toCitizenIdentity(citizen)} />
           ) : (
             <LoginModal lang={lang} />

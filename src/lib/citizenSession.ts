@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { jwtVerify } from 'jose'
-import { generateCookie, jwtSign, parseCookies } from 'payload'
+import { generateCookie, JWTAuthentication, jwtSign, parseCookies } from 'payload'
 import type { AuthStrategy, Payload, PayloadRequest } from 'payload'
 
+import { isAdminUser, isCitizenUser } from '@/access'
 import type { Citizen } from '@/payload-types'
 
 /** Six months — imported by `Citizens.ts` for `auth.tokenExpiration`, the single source of truth. */
@@ -93,13 +94,24 @@ export const clearCitizenSessionCookie = (): string =>
  * built-in local-JWT strategy already occupies (see the plan's §1.2 for why
  * sharing it would collide). Tried before that shared strategy in
  * `payload.authStrategies` and simply returns `null` when its own cookie is
- * absent, letting execution fall through — the two compose without conflict.
+ * absent, letting execution fall through.
+ *
+ * Admin wins: Payload stops at the first strategy that returns a user, so with
+ * both cookies the citizen would shadow the admin and lock them out of
+ * `/admin`. When the request also carries a valid admin token this strategy
+ * steps aside and `local-jwt` authenticates the admin.
  */
 export const citizenSessionStrategy: AuthStrategy = {
   name: 'citizen-session',
   authenticate: async ({ headers, payload }) => {
     const token = parseCookies(headers).get(COOKIE_NAME)
     if (!token) return { user: null }
+
+    // Payload's own check, so a stale or revoked admin cookie never hides a valid citizen.
+    const adminHeaders = new Headers(headers)
+    adminHeaders.set('DisableAutologin', 'true')
+    const { user: admin } = await JWTAuthentication({ headers: adminHeaders, payload })
+    if (isAdminUser(admin)) return { user: null }
 
     try {
       const { payload: decoded } = await jwtVerify(token, new TextEncoder().encode(payload.secret))
@@ -125,13 +137,23 @@ export const citizenSessionStrategy: AuthStrategy = {
 }
 
 /**
- * Server-component helper — the shape `TopNav` and both write flows call to
- * check "is this visitor already a known, verified citizen?".
+ * Server-component helper: who is this visitor? `isAdmin` stays a boolean so
+ * the admin document never reaches a client component (see `CitizenIdentity`).
  */
-export const getCitizen = async (payload: Payload, headers: Headers): Promise<Citizen | null> => {
+export const getVisitor = async (
+  payload: Payload,
+  headers: Headers,
+): Promise<{ citizen: Citizen | null; isAdmin: boolean }> => {
   const { user } = await payload.auth({ headers })
-  return user?.collection === 'citizens' ? (user as unknown as Citizen) : null
+  return {
+    citizen: isCitizenUser(user) ? (user as unknown as Citizen) : null,
+    isAdmin: isAdminUser(user),
+  }
 }
+
+/** "Is this visitor already a known, verified citizen?" — for the campaign page and the write flows. */
+export const getCitizen = async (payload: Payload, headers: Headers): Promise<Citizen | null> =>
+  (await getVisitor(payload, headers)).citizen
 
 /**
  * What a CLIENT component is allowed to know about the signed-in citizen: the

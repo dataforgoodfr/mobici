@@ -1,4 +1,8 @@
 import { test, expect, Page } from '@playwright/test'
+import { createLocalReq, getPayload } from 'payload'
+
+import { consumeMagicLink, createMagicLink } from '../../src/lib/magicLink'
+import config from '../../src/payload.config'
 import { login } from '../helpers/login'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
@@ -39,5 +43,45 @@ test.describe('Admin Panel', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/admins\/[a-zA-Z0-9-_]+/)
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
+  })
+
+  test('the public top bar shows « Admin » instead of the citizen controls', async () => {
+    await page.goto('http://localhost:3000/fr')
+    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute(
+      'href',
+      '/admin',
+    )
+    await expect(page.getByRole('button', { name: 'Se connecter' })).toHaveCount(0)
+  })
+
+  test('a citizen session added in the same browser does not take over', async () => {
+    const payload = await getPayload({ config })
+    const email = `e2e-admin-citizen-${Date.now()}@example.com`
+    const req = await createLocalReq({}, payload)
+    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+    const { cookie } = (await consumeMagicLink(req, rawToken))!
+    const [name, value] = cookie.split(';')[0].split('=')
+    try {
+      await page.context().addCookies([{ name, value, url: 'http://localhost:3000' }])
+
+      await page.goto('http://localhost:3000/admin')
+      await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+
+      await page.goto('http://localhost:3000/fr')
+      await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible()
+      await expect(page.getByText('Sacha')).toHaveCount(0)
+    } finally {
+      await page.context().clearCookies({ name })
+      await payload.delete({ collection: 'citizens', where: { email: { equals: email } } })
+      await payload.delete({ collection: 'magic-links', where: { email: { equals: email } } })
+    }
+  })
+
+  test('without an admin session the top bar has no « Admin » link', async ({
+    page: anonymous,
+  }) => {
+    await anonymous.goto('http://localhost:3000/fr')
+    await expect(anonymous.getByRole('button', { name: 'Se connecter' })).toBeVisible()
+    await expect(anonymous.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
   })
 })

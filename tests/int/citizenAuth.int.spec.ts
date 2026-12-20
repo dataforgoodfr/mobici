@@ -131,6 +131,40 @@ describe('magic link', () => {
     expect(afterRevoke.user).toBeNull()
   })
 
+  it('an admin session wins over a citizen session in the same browser', async () => {
+    const email = `citizen-auth-${run}-both@example.com`
+    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+    const { citizen, cookie } = (await consumeMagicLink(req, rawToken))!
+    citizenIds.push(citizen.id)
+
+    const adminEmail = `citizen-auth-${run}-admin@example.com`
+    const admin = await payload.create({
+      collection: 'admins',
+      data: { email: adminEmail, password: 'test' },
+    })
+    try {
+      const { token } = await payload.login({
+        collection: 'admins',
+        data: { email: adminEmail, password: 'test' },
+      })
+      const auth = (adminToken: string) =>
+        payload.auth({
+          headers: new Headers({ Cookie: `${cookiePair(cookie)}; payload-token=${adminToken}` }),
+        })
+
+      const both = await auth(token!)
+      expect(both.user?.collection).toBe('admins')
+      expect(both.user?.id).toBe(admin.id)
+
+      // A stale admin cookie must not hide a valid citizen session.
+      const stale = await auth('not-a-jwt')
+      expect(stale.user?.collection).toBe('citizens')
+      expect(stale.user?.id).toBe(citizen.id)
+    } finally {
+      await payload.delete({ collection: 'admins', id: admin.id })
+    }
+  })
+
   it('citizenSessionStrategy returns no user when no cookie is present', async () => {
     const authed = await citizenSessionStrategy.authenticate({ headers: new Headers(), payload })
     expect(authed.user).toBeNull()
