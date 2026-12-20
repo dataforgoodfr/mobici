@@ -12,14 +12,19 @@ describe('public write endpoints, rejections', () => {
   const email = `rejections-${run}@example.com`
   const unknownId = 2_000_000_000
 
+  type Target = { id: number; channelId: string }
+  type Status = 'active' | 'draft' | 'upcoming' | 'archived'
+  // Not active, but public: refused with a 400, unlike a draft's 404.
+  const closed = ['upcoming', 'archived'] as const
+
   let payload: Payload
   let orgId: number
+  let citizenId: number
+  let petition: Record<Status, number>
+  let target: Record<Status, Target>
   const created: { collection: 'petitions' | 'interpellations'; id: number }[] = []
-  let petition: { active: number; draft: number; closed: number }
-  type Target = { id: number; channelId: string }
-  let target: { active: Target; draft: Target; closed: Target }
 
-  const makePetition = async (value: 'active' | 'draft' | 'archived') => {
+  const makePetition = async (value: Status) => {
     const doc = await payload.create({
       collection: 'petitions',
       data: {
@@ -34,7 +39,7 @@ describe('public write endpoints, rejections', () => {
     return doc.id
   }
 
-  const makeTarget = async (value: 'active' | 'draft' | 'archived') => {
+  const makeTarget = async (value: Status) => {
     const campaign = await payload.create({
       collection: 'interpellations',
       data: {
@@ -74,19 +79,30 @@ describe('public write endpoints, rejections', () => {
     petition = {
       active: await makePetition('active'),
       draft: await makePetition('draft'),
-      closed: await makePetition('archived'),
+      upcoming: await makePetition('upcoming'),
+      archived: await makePetition('archived'),
     }
-    const [active, draft, closed] = await Promise.all([
-      makeTarget('active'),
-      makeTarget('draft'),
-      makeTarget('archived'),
-    ])
-    target = { active, draft, closed }
+    target = {
+      active: await makeTarget('active'),
+      draft: await makeTarget('draft'),
+      upcoming: await makeTarget('upcoming'),
+      archived: await makeTarget('archived'),
+    }
+    citizenId = (
+      await payload.create({
+        collection: 'citizens',
+        data: { email: `rejections-${run}-citizen@example.com`, pseudo: 'Alex' },
+      })
+    ).id
   })
 
   afterAll(async () => {
     await payload.delete({
       collection: 'magic-links',
+      where: { email: { contains: `rejections-${run}` } },
+    })
+    await payload.delete({
+      collection: 'citizens',
       where: { email: { contains: `rejections-${run}` } },
     })
     await payload.delete({
@@ -98,23 +114,27 @@ describe('public write endpoints, rejections', () => {
       },
     })
     for (const { collection, id } of created) await payload.delete({ collection, id })
-    await payload.delete({ collection: 'organizations', id: orgId })
+    // Nothing to delete when beforeAll failed before creating it.
+    if (orgId) await payload.delete({ collection: 'organizations', id: orgId })
   })
 
   afterEach(async () => {
     await payload.delete({ collection: 'magic-links', where: { email: { equals: email } } })
   })
 
-  const sign = (id: number, body: Record<string, unknown> = {}) =>
-    callEndpoint(payload, signPetition, { email, pseudo: 'Alex', ...body }, { id })
+  const sign = (id: number, body: Record<string, unknown> = {}, citizen?: number) =>
+    callEndpoint(payload, signPetition, { email, pseudo: 'Alex', ...body }, { id, citizen })
 
-  const interpellate = (on: Target, body: Record<string, unknown> = {}) =>
+  const interpellate = (on: Target, body: Record<string, unknown> = {}, citizen?: number) =>
     callEndpoint(
       payload,
       submitInterpellation,
       { email, pseudo: 'Alex', channelId: on.channelId, ...body },
-      { id: on.id },
+      { id: on.id, citizen },
     )
+
+  const rows = async (collection: 'petition-signatures' | 'interpellation-submissions') =>
+    (await payload.find({ collection, where: { citizen: { equals: citizenId } } })).totalDocs
 
   describe('/api/petitions/:id/sign', () => {
     it('404s on a draft petition and an unknown id', async () => {
@@ -123,10 +143,18 @@ describe('public write endpoints, rejections', () => {
       expect(await linksFor(email)).toHaveLength(0)
     })
 
-    it('400s on a closed petition and writes no link', async () => {
-      expect((await sign(petition.closed)).status).toBe(400)
+    it.each(closed)('400s on an %s petition and writes no link', async (status) => {
+      expect((await sign(petition[status])).status).toBe(400)
       expect(await linksFor(email)).toHaveLength(0)
     })
+
+    it.each(closed)(
+      '400s a signed-in citizen on an %s petition and signs nothing',
+      async (status) => {
+        expect((await sign(petition[status], {}, citizenId)).status).toBe(400)
+        expect(await rows('petition-signatures')).toBe(0)
+      },
+    )
 
     it.each([
       ['email', { email: '' }],
@@ -158,11 +186,18 @@ describe('public write endpoints, rejections', () => {
       expect(await linksFor(email)).toHaveLength(0)
     })
 
-    it('400s on a closed campaign and writes no link', async () => {
-      const { status } = await interpellate(target.closed)
-      expect(status).toBe(400)
+    it.each(closed)('400s on an %s campaign and writes no link', async (status) => {
+      expect((await interpellate(target[status])).status).toBe(400)
       expect(await linksFor(email)).toHaveLength(0)
     })
+
+    it.each(closed)(
+      '400s a signed-in citizen on an %s campaign and counts nothing',
+      async (status) => {
+        expect((await interpellate(target[status], {}, citizenId)).status).toBe(400)
+        expect(await rows('interpellation-submissions')).toBe(0)
+      },
+    )
 
     it('400s on an unknown channelId', async () => {
       expect((await interpellate(target.active, { channelId: 'nope' })).status).toBe(400)
