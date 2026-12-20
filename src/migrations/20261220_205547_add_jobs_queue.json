@@ -2168,6 +2168,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "area": {
+          "name": "area",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "external_ref": {
           "name": "external_ref",
           "type": "varchar",
@@ -2262,6 +2268,21 @@
           "columns": [
             {
               "expression": "district",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "campaign_targets_area_idx": {
+          "name": "campaign_targets_area_idx",
+          "columns": [
+            {
+              "expression": "area",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2888,6 +2909,27 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "petition_citizen_idx": {
+          "name": "petition_citizen_idx",
+          "columns": [
+            {
+              "expression": "petition_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "citizen_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4683,6 +4725,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "970770a6-5eb0-4482-9f0c-067617ce270c",
+  "id": "e63164f1-7de0-4825-8384-ca5a2fbe0a50",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
