@@ -194,6 +194,25 @@ describe('public write endpoints, rejections', () => {
         { label: 'Code postal', value: '69001' },
       ])
     })
+
+    it('never stores a label sent by a signed-in citizen either', async () => {
+      const { data } = await sign(
+        petition.active,
+        { responses: [{ index: 0, value: '69001', label: 'FORGED' }] },
+        citizenId,
+      )
+      expect(data.status).toBe('signed')
+
+      const [row] = (
+        await payload.find({
+          collection: 'petition-signatures',
+          where: { citizen: { equals: citizenId } },
+        })
+      ).docs
+      expect(row.responses?.map(({ label, value }) => ({ label, value }))).toEqual([
+        { label: 'Code postal', value: '69001' },
+      ])
+    })
   })
 
   describe('/api/campaign-targets/:id/interpellate', () => {
@@ -254,6 +273,26 @@ describe('public write endpoints, rejections', () => {
       const stored = link.intent.payload as { feedback: unknown[]; channelType: string }
       expect(stored.feedback).toEqual([{ label: 'Retour', value: 'ok' }])
       expect(stored.channelType).toBe('email')
+    })
+
+    it('never stores a label or channel type sent by a signed-in citizen either', async () => {
+      const { data } = await interpellate(
+        target.active,
+        { feedback: [{ index: 0, value: 'ok', label: 'FORGED' }], channelType: 'FORGED' },
+        citizenId,
+      )
+      expect(data.status).toBe('submitted')
+
+      const [row] = (
+        await payload.find({
+          collection: 'interpellation-submissions',
+          where: { citizen: { equals: citizenId } },
+        })
+      ).docs
+      expect(row.channelType).toBe('email')
+      expect(row.feedback?.map(({ label, value }) => ({ label, value }))).toEqual([
+        { label: 'Retour', value: 'ok' },
+      ])
     })
   })
 })
