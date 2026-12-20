@@ -19,15 +19,13 @@ describe('public write endpoints, rejections', () => {
   type Target = { id: number; channelId: string }
   let target: { active: Target; draft: Target; closed: Target }
 
-  const status = (value: 'active' | 'draft' | 'archived') => ({ status: value }) as const
-
   const makePetition = async (value: 'active' | 'draft' | 'archived') => {
     const doc = await payload.create({
       collection: 'petitions',
       data: {
         organization: orgId,
         slug: `rejections-petition-${value}-${run}`,
-        ...status(value),
+        status: value,
         title: 'Pétition',
         additionalFields: [{ label: 'Code postal' }],
       },
@@ -42,7 +40,7 @@ describe('public write endpoints, rejections', () => {
       data: {
         organization: orgId,
         slug: `rejections-campaign-${value}-${run}`,
-        ...status(value),
+        status: value,
         title: 'Campagne',
       },
     })
