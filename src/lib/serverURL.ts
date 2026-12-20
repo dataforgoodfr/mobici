@@ -13,8 +13,11 @@ export const getServerURL = (): string => {
   // emailed link to localhost. Deliberately not checked at import time, since
   // `next build` runs with NODE_ENV=production and without the variable.
   if (!raw && process.env.NODE_ENV !== 'production') return 'http://localhost:3000'
-  if (!raw || !URL.canParse(raw) || !/^https?:$/.test(new URL(raw).protocol)) {
-    throw new Error(`PAYLOAD_PUBLIC_SERVER_URL must be an absolute http(s) URL, got "${raw ?? ''}"`)
+  try {
+    const url = new URL(raw ?? '')
+    if (/^https?:$/.test(url.protocol)) return url.origin
+  } catch {
+    // not a URL: falls through to the error below
   }
-  return raw.replace(/\/+$/, '')
+  throw new Error(`PAYLOAD_PUBLIC_SERVER_URL must be an absolute http(s) URL, got "${raw ?? ''}"`)
 }

@@ -1,5 +1,5 @@
-# The production image and its database: `PAYLOAD_SECRET=… docker compose up`,
-# then http://localhost:3000. Day-to-day development stays `pnpm dev`.
+# The production image and its database:
+# `PAYLOAD_SECRET=… PAYLOAD_PUBLIC_SERVER_URL=http://localhost:3000 docker compose up`. Day-to-day development stays `pnpm dev`.
 #
 # Secrets come from the environment (`${…}`); every other setting is written
 # here with a local default — override it in a compose.override.yaml. Tools
@@ -12,7 +12,9 @@ services:
     environment:
       DATABASE_URL: postgresql://app:app@postgres:5432/app
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
-      PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
+      # Required, with no default: the app refuses to start without it, and a
+      # default here would hide a forgotten value behind localhost links.
+      PAYLOAD_PUBLIC_SERVER_URL: ${PAYLOAD_PUBLIC_SERVER_URL:?set it to the public origin, e.g. http://localhost:3000}
       # Uploads: an empty S3_BUCKET keeps them on the container's disk, lost
       # when it is recreated. See src/lib/storage.ts.
       S3_BUCKET: ''

@@ -17,7 +17,6 @@ import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Citizens } from './collections/Citizens'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
-import { getServerURL } from './lib/serverURL'
 import { ensureBucket, storagePlugin } from './lib/storage'
 import { migrations } from './migrations'
 
@@ -32,7 +31,7 @@ export default buildConfig({
   // of its own bugs (redirect loops, doubled origins, thumbnail URL
   // mismatches — payloadcms/payload#14918, #12171, #3097). The one place an
   // absolute origin is needed (the magic-link email URL,
-  // `src/endpoints/magicLink.ts`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
+  // `src/lib/serverURL.ts`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
   // instead, so that need doesn't leak into every upload URL in the app.
   admin: {
     user: Admins.slug,
@@ -76,10 +75,5 @@ export default buildConfig({
   }),
   sharp,
   plugins: [storagePlugin()],
-  onInit: async (payload) => {
-    // Fail at startup, not on the first email. Skipped during `next build`, which
-    // initialises Payload without the runtime environment.
-    if (process.env.NEXT_PHASE !== 'phase-production-build') getServerURL()
-    await ensureBucket(payload)
-  },
+  onInit: ensureBucket,
 })
