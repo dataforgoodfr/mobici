@@ -1,4 +1,10 @@
-import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
+import {
+  createLocalReq,
+  getPayload,
+  handleEndpoints,
+  type Payload,
+  type PayloadRequest,
+} from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { confirmMagicLink } from '@/endpoints/magicLink'
@@ -129,6 +135,25 @@ describe('magic link', () => {
 
     const afterRevoke = await citizenSessionStrategy.authenticate({ headers, payload })
     expect(afterRevoke.user).toBeNull()
+  })
+
+  it('refuses refresh-token for a signed-in citizen: no token in the body, no cookie', async () => {
+    const email = `citizen-auth-${run}-refresh@example.com`
+    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+    const { citizen, cookie } = (await consumeMagicLink(req, rawToken))!
+    citizenIds.push(citizen.id)
+
+    const res = await handleEndpoints({
+      config,
+      request: new Request('http://localhost:3000/api/citizens/refresh-token', {
+        method: 'POST',
+        headers: { Cookie: cookiePair(cookie) },
+      }),
+    })
+
+    expect(res.status).toBe(403)
+    expect(res.headers.get('set-cookie')).toBeNull()
+    expect(await res.text()).not.toContain('refreshedToken')
   })
 
   it('citizenSessionStrategy returns no user when no cookie is present', async () => {

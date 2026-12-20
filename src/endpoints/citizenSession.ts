@@ -7,6 +7,7 @@ import { clearCitizenSessionCookie } from '@/lib/citizenSession'
  * `/me`, `/refresh-token`…) on every auth-enabled collection regardless of
  * `disableLocalStrategy`, wired to the shared `payload-token` cookie this
  * project deliberately doesn't use for citizens. Hence `/session/logout`.
+ * `/refresh-token` is blocked outright for citizens (`beforeOperation` in `Citizens.ts`).
  *
  * `req.user` is already populated by the strategy chain before this handler
  * runs — no manual re-verification needed. `_sid` is the field the custom

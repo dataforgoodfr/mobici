@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { Forbidden, type CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrSelf } from '@/access'
 import { citizenSessionStrategy, CITIZEN_SESSION_TTL_SECONDS } from '@/lib/citizenSession'
@@ -34,6 +34,17 @@ export const Citizens: CollectionConfig = {
     useSessions: true,
     tokenExpiration: CITIZEN_SESSION_TTL_SECONDS,
     strategies: [citizenSessionStrategy],
+    // Second guard behind the `refresh` block below: never put a token in a JSON body.
+    removeTokenFromResponses: true,
+  },
+  hooks: {
+    beforeOperation: [
+      // Payload's auto-registered refresh (REST `/refresh-token` and GraphQL) would hand
+      // a signed-in citizen their token in the body plus a `payload-token` cookie.
+      ({ operation, req }) => {
+        if (operation === 'refresh') throw new Forbidden(req.t)
+      },
+    ],
   },
   endpoints: [requestMagicLink, confirmMagicLink, logoutCitizen],
   admin: {
