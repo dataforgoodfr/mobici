@@ -78,6 +78,27 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('a link confirmed under the admin session says the citizen is hidden', async () => {
+    const payload = await getPayload({ config })
+    const email = `e2e-admin-confirm-${Date.now()}@example.com`
+    try {
+      const req = await createLocalReq({}, payload)
+      const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+
+      await page.goto(`http://localhost:3000/fr/connexion/confirmer?token=${rawToken}`)
+      await page.getByRole('button', { name: 'Confirmer' }).click()
+
+      await expect(page.getByRole('alert')).toContainText("connecté·e à l'admin", {
+        timeout: 15000,
+      })
+      await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible()
+    } finally {
+      await page.context().clearCookies({ name: 'citizen-token' })
+      await payload.delete({ collection: 'citizens', where: { email: { equals: email } } })
+      await payload.delete({ collection: 'magic-links', where: { email: { equals: email } } })
+    }
+  })
+
   test('without an admin session the top bar has no « Admin » link', async ({
     page: anonymous,
   }) => {

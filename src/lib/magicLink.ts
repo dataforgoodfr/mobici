@@ -230,7 +230,8 @@ const performIntent = async (
   // No « you just signed / just interpellated » flag on any of these URLs: a
   // campaign page is a pure function of what is stored, so a redemption, a
   // reload and a direct write all render the same thing. Only a write that did
-  // not happen is flagged (`writeIfActive`).
+  // not happen is flagged (`writeIfActive`), plus one an admin session hides
+  // (`confirmMagicLink`).
   switch (intent.type) {
     case 'petition-signature': {
       const pending = readPendingSignature(intent.payload)
