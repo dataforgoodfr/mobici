@@ -1,4 +1,4 @@
-import { createLocalReq, getPayload, type Endpoint, type Payload } from 'payload'
+import { getPayload, type Endpoint, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { requestMagicLink } from '@/endpoints/magicLink'
@@ -12,6 +12,7 @@ import {
   MAX_PSEUDO_LENGTH,
 } from '@/lib/limits'
 import config from '@/payload.config'
+import { callEndpoint } from '../helpers/callEndpoint'
 
 const tooLong = (max: number): string => 'a'.repeat(max + 1)
 
@@ -62,24 +63,11 @@ describe('public input limits', () => {
   let channelId: string
   let citizenId: number
 
-  /** Calls a custom endpoint as the HTTP layer would, anonymous unless `user` is given. */
-  const post = async (
+  const post = (
     endpoint: Endpoint,
     body: Record<string, unknown>,
-    { id, citizen }: { id?: number; citizen?: number } = {},
-  ) => {
-    const req = await createLocalReq({}, payload)
-    if (citizen) {
-      req.user = {
-        ...(await payload.findByID({ collection: 'citizens', id: citizen })),
-        collection: 'citizens',
-      }
-    }
-    req.routeParams = { id }
-    req.json = async () => body
-    const response = await endpoint.handler(req)
-    return { status: response.status, data: await response.json() }
-  }
+    options?: { id?: number; citizen?: number },
+  ) => callEndpoint(payload, endpoint, body, options)
 
   const linksFor = async (address: string) =>
     (await payload.find({ collection: 'magic-links', where: { email: { equals: address } } })).docs
