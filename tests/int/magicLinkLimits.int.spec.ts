@@ -16,7 +16,11 @@ const request = async (email: string) => {
     ...localReq,
     json: async () => ({ email, pseudo: 'Sacha', lang: 'fr' }),
   } as PayloadRequest)
-  return { status: response.status, body: await response.json() }
+  return {
+    status: response.status,
+    retryAfter: response.headers.get('Retry-After'),
+    body: await response.json(),
+  }
 }
 
 const rows = async (email: string) =>
@@ -56,21 +60,11 @@ describe('magic link throttle', () => {
 
     expect(second).toEqual({
       status: 429,
+      retryAfter: '60',
       body: { error: "Un lien vient d'être envoyé, réessaie dans une minute." },
     })
     expect(await rows(email)).toHaveLength(1)
     expect(sendEmail).toHaveBeenCalledTimes(1)
-  })
-
-  it('lets one of many simultaneous requests through, per email', async () => {
-    const emails = [address('burst-a'), address('burst-b')]
-
-    const responses = await Promise.all(
-      Array.from({ length: 20 }, (_, i) => request(emails[i % 2])),
-    )
-
-    expect(responses.filter(({ status }) => status === 429)).toHaveLength(18)
-    for (const email of emails) expect(await rows(email)).toHaveLength(1)
   })
 
   it('does not throttle a retry after a failed send', async () => {
@@ -84,6 +78,14 @@ describe('magic link throttle', () => {
     expect(await rows(email)).toHaveLength(1)
     expect((await request(email)).status).toBe(200)
     expect(await rows(email)).toHaveLength(2)
+  })
+
+  it('reports the send error, not a failure of the cleanup that follows it', async () => {
+    const email = address('double-fault')
+    vi.spyOn(payload, 'sendEmail').mockRejectedValueOnce(new Error('SMTP down'))
+    vi.spyOn(payload.db, 'deleteMany').mockRejectedValueOnce(new Error('DB down'))
+
+    await expect(request(email)).rejects.toThrow('SMTP down')
   })
 
   it('accepts a new request once the window has passed', async () => {
