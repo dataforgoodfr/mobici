@@ -8,7 +8,7 @@ import { InterpellationBody } from '@/components/interpellation/interpellation-b
 import { PetitionBody } from '@/components/petition/petition-body'
 import type { SigningState } from '@/components/petition/sign-modal'
 import { getCampaign } from '@/lib/campaigns'
-import { getCitizen, toCitizenIdentity, type CitizenIdentity } from '@/lib/citizenSession'
+import { getVisitor, toCitizenIdentity, type CitizenIdentity } from '@/lib/citizenSession'
 import type { Locale } from '@/lib/locale'
 import { hasSigned } from '@/lib/signatures'
 import { EMPTY_SUBMISSIONS, getCitizenSubmissions } from '@/lib/submissions'
@@ -37,7 +37,7 @@ export default async function CampaignPage({
   if (!campaign) notFound()
 
   const payload = await getPayload({ config })
-  const citizen = await getCitizen(payload, await headers())
+  const { citizen } = await getVisitor(payload, await headers())
   const identity: CitizenIdentity | null = citizen ? toCitizenIdentity(citizen) : null
 
   const signing: SigningState = {

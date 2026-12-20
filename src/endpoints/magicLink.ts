@@ -131,11 +131,9 @@ export const confirmMagicLink: Endpoint = {
     const result = typeof token === 'string' && token ? await consumeMagicLink(req, token) : null
 
     // Admin wins (`citizenSessionStrategy`): unflagged, a recorded action would look unrecorded and be repeated.
-    const destination = !result
-      ? await deadLinkRedirect(req, token, lang)
-      : isAdminUser(req.user) && !result.redirectTo.includes('?')
-        ? `${result.redirectTo}?magicLink=admin`
-        : result.redirectTo
+    let destination = result?.redirectTo ?? (await deadLinkRedirect(req, token, lang))
+    if (result && isAdminUser(req.user) && !destination.includes('?'))
+      destination += '?magicLink=admin'
 
     const headers = new Headers({ Location: `${getServerURL()}${destination}` })
     if (result) headers.append('Set-Cookie', result.cookie)

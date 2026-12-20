@@ -151,10 +151,6 @@ export const getVisitor = async (
   }
 }
 
-/** "Is this visitor already a known, verified citizen?" — for the campaign page and the write flows. */
-export const getCitizen = async (payload: Payload, headers: Headers): Promise<Citizen | null> =>
-  (await getVisitor(payload, headers)).citizen
-
 /**
  * What a CLIENT component is allowed to know about the signed-in citizen: the
  * email an action is keyed on, and the pseudo it is shown under. Resolved

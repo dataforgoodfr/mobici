@@ -16,7 +16,7 @@ const MESSAGES = new Map([
   ],
   [
     'admin',
-    "Ton lien a bien été pris en compte, mais tu es connecté·e à l'admin : le site public ne t'affiche pas comme citoyen·ne. Utilise une fenêtre privée pour le voir.",
+    "Ton lien a bien été pris en compte, mais tu es connecté·e à l'admin : le site public ne t'affiche pas comme citoyen·ne. Reconnecte-toi depuis une fenêtre privée pour le voir.",
   ],
 ])
 
