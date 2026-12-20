@@ -79,6 +79,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
 - **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`**, not check-then-write : a race would mint two sessions from one link, or — once a slice writes a submission/signature inside redemption — double-count an action. Keep any future write inside `consumeMagicLink()` on the far side of that claim.
 - **Every collection declares `create`/`update`/`delete`** : an omitted rule defaults to `Boolean(req.user)`, which any citizen session passes. Server-only writes use `nobody` (the Local API skips access). Enforced by `tests/int/accessControl.int.spec.ts`.
+- **`PAYLOAD_PUBLIC_SERVER_URL` is required in production** : `getServerURL()` throws when it is unset or not an absolute http(s) URL, and `onInit` calls it so the server fails at startup. Never at import time, since `next build` runs as production without the variable (`onInit` skips the `phase-production-build` phase). The `localhost` fallback is dev only; never derive the origin from the `Host` header, a forged one would put an attacker's domain in the emailed token link.
 - **Email goes through SMTP (`@payloadcms/email-nodemailer`) when `SMTP_HOST` is set, console-log otherwise** (`src/lib/email.ts`)
 
 ## i18n

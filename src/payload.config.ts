@@ -17,6 +17,7 @@ import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Citizens } from './collections/Citizens'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
+import { getServerURL } from './lib/magicLink'
 import { ensureBucket, storagePlugin } from './lib/storage'
 import { migrations } from './migrations'
 
@@ -75,5 +76,10 @@ export default buildConfig({
   }),
   sharp,
   plugins: [storagePlugin()],
-  onInit: ensureBucket,
+  onInit: async (payload) => {
+    // Fail at startup, not on the first email. Skipped during `next build`, which
+    // initialises Payload without the runtime environment.
+    if (process.env.NEXT_PHASE !== 'phase-production-build') getServerURL()
+    await ensureBucket(payload)
+  },
 })
