@@ -67,7 +67,7 @@ export const createMagicLink = async (
 
 /**
  * Whether this email got a link too recently to be sent another. A plain count:
- * the caller has to keep simultaneous requests for one email apart.
+ * simultaneous requests can both pass it.
  */
 export const wasMagicLinkJustSent = async (
   req: PayloadRequest,
@@ -156,11 +156,13 @@ export const sendMagicLink = async (
     })
   } catch (error) {
     // A link that never left must not throttle the retry.
-    await req.payload.db.deleteMany({
-      collection: 'magic-links',
-      where: { tokenHash: { equals: hashToken(rawToken) } },
-      req,
-    })
+    await req.payload.db
+      .deleteMany({
+        collection: 'magic-links',
+        where: { tokenHash: { equals: hashToken(rawToken) } },
+        req,
+      })
+      .catch(() => {}) // the send error is the one worth reporting
     throw error
   }
 

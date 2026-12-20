@@ -30,15 +30,11 @@ export const readJsonBody = async (req: PayloadRequest): Promise<Record<string, 
   }
 }
 
-// Simultaneous requests would all pass the row count, so one per email is handled at a time.
-// shortcut: held in this process, use a database lock when running several instances.
-const inFlight = new Set<string>()
-
 // An explicit refusal: answering « link-sent » would silently drop the pending action.
 const tooSoon = () =>
   Response.json(
     { error: "Un lien vient d'être envoyé, réessaie dans une minute." },
-    { status: 429 },
+    { status: 429, headers: { 'Retry-After': '60' } },
   )
 
 /**
@@ -94,9 +90,8 @@ export const issueMagicLink = async (
     )
   }
 
-  if (inFlight.has(email)) return tooSoon()
-  inFlight.add(email)
-
+  // shortcut: count then insert, so truly simultaneous requests for one address can both pass,
+  // and `+tag` / dotted Gmail variants count as different addresses. Fine for volume, not exact.
   let rawToken: string
   try {
     if (await wasMagicLinkJustSent(req, email)) return tooSoon()
@@ -106,8 +101,6 @@ export const issueMagicLink = async (
       return Response.json({ error: 'Cette adresse email ne semble pas valide.' }, { status: 400 })
     }
     throw error
-  } finally {
-    inFlight.delete(email)
   }
 
   return Response.json({

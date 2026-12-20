@@ -218,6 +218,16 @@ describe('public input limits', () => {
     expect(await linksFor(address)).toHaveLength(1)
   })
 
+  it.each([
+    ['sign', sign],
+    ['interpellate', interpellate],
+  ])('refuses a second link for the same address (%s)', async (_name, call) => {
+    expect((await call({})).data.status).toBe('link-sent')
+
+    expect((await call({})).status).toBe(429)
+    expect(await linksFor(email)).toHaveLength(1)
+  })
+
   it('stores at most one answer per field, however many are sent', async () => {
     const address = `limits-${run}-flood@example.com`
     const flood = Array.from({ length: 5000 }, (_, i) => ({ index: i % 2, value: `v${i}` }))
