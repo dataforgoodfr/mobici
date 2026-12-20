@@ -17,7 +17,7 @@ import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Citizens } from './collections/Citizens'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
-import { getServerURL } from './lib/magicLink'
+import { getServerURL } from './lib/serverURL'
 import { ensureBucket, storagePlugin } from './lib/storage'
 import { migrations } from './migrations'
 

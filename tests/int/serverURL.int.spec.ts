@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getServerURL } from '@/lib/magicLink'
+import { getServerURL } from '@/lib/serverURL'
 
 const env = (nodeEnv: string, url?: string) => {
   vi.stubEnv('NODE_ENV', nodeEnv)
