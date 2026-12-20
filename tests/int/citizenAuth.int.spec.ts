@@ -235,6 +235,25 @@ describe('magic link', () => {
     expect(maskEmail('j@exemple.org')).toBe('j•••@exemple.org')
   })
 
+  it('a link redeemed under an admin session still records, and says the citizen is hidden', async () => {
+    const email = `citizen-auth-${run}-under-admin@example.com`
+    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+    const res = await confirmMagicLink.handler({
+      ...req,
+      user: { id: 1, collection: 'admins' },
+      headers: new Headers({ origin: 'http://localhost:3000' }),
+      formData: async () => new URLSearchParams({ token: rawToken, lang: 'fr' }),
+    } as unknown as PayloadRequest)
+
+    expect(res.headers.get('location')).toMatch(/\/fr\?magicLink=admin$/)
+    const { docs } = await payload.find({
+      collection: 'citizens',
+      where: { email: { equals: email } },
+    })
+    expect(docs).toHaveLength(1)
+    citizenIds.push(docs[0].id)
+  })
+
   it('the confirm POST trusts Sec-Fetch-Site when the Origin does not match the server URL', async () => {
     // An unknown token: 303 means the request got past the check, 403 that it did not.
     const status = async (site: string, origin: string) => {

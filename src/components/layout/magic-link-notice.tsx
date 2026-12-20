@@ -14,9 +14,13 @@ const MESSAGES = new Map([
     'gone',
     "La personne à interpeller ne fait plus partie de la campagne, ta participation n'a pas été enregistrée.",
   ],
+  [
+    'admin',
+    "C'est enregistré, mais tu es connecté·e à l'admin : le site public ne t'affiche pas comme citoyen·ne. Utilise une fenêtre privée pour le voir.",
+  ],
 ])
 
-/** Says why a magic link did not do what it promised (`?magicLink=…`). */
+/** Says why a magic link did not do what it promised, or did it unseen (`?magicLink=…`). */
 export function MagicLinkNotice() {
   const pathname = usePathname()
   // Keyed: the layout survives navigation, the message must not follow to another page.

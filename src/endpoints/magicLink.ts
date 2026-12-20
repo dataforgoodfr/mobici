@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
+import { isAdminUser } from '@/access'
 import { consumeMagicLink, deadLinkRedirect, getServerURL, sendMagicLink } from '@/lib/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import { isLocale, type Locale, PUBLIC_LOCALES } from '@/lib/locale'
@@ -129,7 +130,12 @@ export const confirmMagicLink: Endpoint = {
 
     const result = typeof token === 'string' && token ? await consumeMagicLink(req, token) : null
 
-    const destination = result?.redirectTo ?? (await deadLinkRedirect(req, token, lang))
+    // Admin wins (`citizenSessionStrategy`): unflagged, a recorded action would look unrecorded and be repeated.
+    const destination = !result
+      ? await deadLinkRedirect(req, token, lang)
+      : isAdminUser(req.user) && !result.redirectTo.includes('?')
+        ? `${result.redirectTo}?magicLink=admin`
+        : result.redirectTo
 
     const headers = new Headers({ Location: `${getServerURL()}${destination}` })
     if (result) headers.append('Set-Cookie', result.cookie)

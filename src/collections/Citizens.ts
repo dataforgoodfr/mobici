@@ -18,7 +18,8 @@ import { MAX_PSEUDO_LENGTH } from '@/lib/limits'
  * with the admin panel's own session on this same origin — so `citizenSessionStrategy`
  * (`src/lib/citizenSession.ts`) is a fully custom `AuthStrategy` reading its own
  * `citizen-token` cookie, tried before Payload's shared `local-jwt` strategy and
- * falling through to it (harmlessly) whenever that cookie is absent.
+ * falling through to it whenever that cookie is absent or a valid admin token is
+ * present (admin wins, see `citizenSessionStrategy`).
  */
 export const Citizens: CollectionConfig = {
   slug: 'citizens',

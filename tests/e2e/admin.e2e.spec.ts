@@ -57,11 +57,12 @@ test.describe('Admin Panel', () => {
   test('a citizen session added in the same browser does not take over', async () => {
     const payload = await getPayload({ config })
     const email = `e2e-admin-citizen-${Date.now()}@example.com`
-    const req = await createLocalReq({}, payload)
-    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
-    const { cookie } = (await consumeMagicLink(req, rawToken))!
-    const [name, value] = cookie.split(';')[0].split('=')
+    const name = 'citizen-token'
     try {
+      const req = await createLocalReq({}, payload)
+      const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
+      const { cookie } = (await consumeMagicLink(req, rawToken))!
+      const value = cookie.split(';')[0].slice(`${name}=`.length)
       await page.context().addCookies([{ name, value, url: 'http://localhost:3000' }])
 
       await page.goto('http://localhost:3000/admin')
