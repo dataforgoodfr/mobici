@@ -137,10 +137,11 @@ describe('public write endpoints, rejections', () => {
     })
 
     it('never stores a label sent by the client', async () => {
-      await sign(petition.active, {
+      const { data } = await sign(petition.active, {
         responses: [{ index: 0, value: '69001', label: 'FORGED' }],
         label: 'FORGED',
       })
+      expect(data.status).toBe('link-sent')
 
       const [link] = await linksFor(email)
       expect(JSON.stringify(link.intent)).not.toContain('FORGED')
@@ -178,16 +179,17 @@ describe('public write endpoints, rejections', () => {
     })
 
     it('never stores a label sent by the client', async () => {
-      await interpellate(target.active, {
+      const { data } = await interpellate(target.active, {
         feedback: [{ index: 0, value: 'ok', label: 'FORGED' }],
         channelType: 'FORGED',
       })
+      expect(data.status).toBe('link-sent')
 
       const [link] = await linksFor(email)
       expect(JSON.stringify(link.intent)).not.toContain('FORGED')
-      expect((link.intent.payload as { feedback: unknown[] }).feedback).toEqual([
-        { label: 'Retour', value: 'ok' },
-      ])
+      const stored = link.intent.payload as { feedback: unknown[]; channelType: string }
+      expect(stored.feedback).toEqual([{ label: 'Retour', value: 'ok' }])
+      expect(stored.channelType).toBe('email')
     })
   })
 })
