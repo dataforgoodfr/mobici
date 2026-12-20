@@ -120,6 +120,10 @@ describe('public write endpoints, rejections', () => {
 
   afterEach(async () => {
     await payload.delete({ collection: 'magic-links', where: { email: { equals: email } } })
+    // The positive controls write as `citizenId`; the next test counts from zero.
+    const mine = { citizen: { equals: citizenId } }
+    await payload.delete({ collection: 'petition-signatures', where: mine })
+    await payload.delete({ collection: 'interpellation-submissions', where: mine })
   })
 
   const sign = (id: number, body: Record<string, unknown> = {}, citizen?: number) =>
@@ -143,6 +147,17 @@ describe('public write endpoints, rejections', () => {
       expect(await linksFor(email)).toHaveLength(0)
     })
 
+    it('404s a signed-in citizen on a draft petition: only admins see drafts', async () => {
+      expect((await sign(petition.draft, {}, citizenId)).status).toBe(404)
+      expect(await rows('petition-signatures')).toBe(0)
+    })
+
+    it('signs a signed-in citizen on an active petition (control for the counts below)', async () => {
+      const { data } = await sign(petition.active, {}, citizenId)
+      expect(data.status).toBe('signed')
+      expect(await rows('petition-signatures')).toBe(1)
+    })
+
     it.each(closed)('400s on an %s petition and writes no link', async (status) => {
       expect((await sign(petition[status])).status).toBe(400)
       expect(await linksFor(email)).toHaveLength(0)
@@ -160,7 +175,9 @@ describe('public write endpoints, rejections', () => {
       ['email', { email: '' }],
       ['pseudo', { pseudo: '  ' }],
     ])('400s on a missing %s and writes no link', async (_name, body) => {
-      expect((await sign(petition.active, body)).status).toBe(400)
+      const { status, data } = await sign(petition.active, body)
+      // « requis »: collection validation would 400 too, but with another message.
+      expect([status, data.error]).toEqual([400, expect.stringContaining('requis')])
       expect(await linksFor(email)).toHaveLength(0)
     })
 
@@ -186,6 +203,17 @@ describe('public write endpoints, rejections', () => {
       expect(await linksFor(email)).toHaveLength(0)
     })
 
+    it('404s a signed-in citizen on the target of a draft campaign', async () => {
+      expect((await interpellate(target.draft, {}, citizenId)).status).toBe(404)
+      expect(await rows('interpellation-submissions')).toBe(0)
+    })
+
+    it('counts a signed-in citizen on an active campaign (control for the counts below)', async () => {
+      const { data } = await interpellate(target.active, {}, citizenId)
+      expect(data.status).toBe('submitted')
+      expect(await rows('interpellation-submissions')).toBe(1)
+    })
+
     it.each(closed)('400s on an %s campaign and writes no link', async (status) => {
       expect((await interpellate(target[status])).status).toBe(400)
       expect(await linksFor(email)).toHaveLength(0)
@@ -209,7 +237,8 @@ describe('public write endpoints, rejections', () => {
       ['email', { email: '' }],
       ['pseudo', { pseudo: '  ' }],
     ])('400s on a missing %s and writes no link', async (_name, body) => {
-      expect((await interpellate(target.active, body)).status).toBe(400)
+      const { status, data } = await interpellate(target.active, body)
+      expect([status, data.error]).toEqual([400, expect.stringContaining('requis')])
       expect(await linksFor(email)).toHaveLength(0)
     })
 
