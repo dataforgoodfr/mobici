@@ -13,9 +13,23 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile
 
+# data/out/circos.geojson is not versioned, and the seed gives targets an area,
+# which is checked against it. Same stage as the main Dockerfile.
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS circos
+WORKDIR /data
+COPY data/build_circos.py ./
+RUN uv run build_circos.py
+
 FROM base AS seed
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+COPY --from=circos /data/out/circos.geojson ./data/out/circos.geojson
 ENV NODE_ENV=production
-CMD ["pnpm", "seed"]
+ENV NODE_OPTIONS=--no-deprecation
+
+# Numeric, and no pnpm at runtime: as a non-root user corepack would try to
+# download pnpm into a home directory, which a read-only filesystem refuses.
+# Same command as `pnpm seed`.
+USER 1000
+CMD ["node_modules/.bin/payload", "run", "src/seed.ts"]
