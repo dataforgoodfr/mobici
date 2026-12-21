@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { Forbidden, type CollectionConfig } from 'payload'
 
 import { isAdmin } from '@/access'
 
@@ -21,6 +21,15 @@ export const Admins: CollectionConfig = {
     unlock: isAdmin,
   },
   auth: true,
+  hooks: {
+    beforeOperation: [
+      ({ operation, req }) => {
+        // Payload's `refreshOperation` looks `req.user.id` up in this collection without
+        // checking `req.user` comes from it: a citizen would get a 500, not a 403.
+        if (operation === 'refresh' && req.user?.collection !== 'admins') throw new Forbidden(req.t)
+      },
+    ],
+  },
   fields: [
     // Email added by default
     // Add more fields as needed
