@@ -1,6 +1,6 @@
 import { Forbidden, type CollectionConfig } from 'payload'
 
-import { isAdmin } from '@/access'
+import { isAdmin, isAdminUser } from '@/access'
 
 /**
  * Platform administrators — the admin-panel login (password auth).
@@ -26,7 +26,7 @@ export const Admins: CollectionConfig = {
       ({ operation, req }) => {
         // Payload's `refreshOperation` looks `req.user.id` up in this collection without
         // checking `req.user` comes from it: a citizen would get a 500, not a 403.
-        if (operation === 'refresh' && req.user?.collection !== 'admins') throw new Forbidden(req.t)
+        if (operation === 'refresh' && !isAdminUser(req.user)) throw new Forbidden(req.t)
       },
     ],
   },
