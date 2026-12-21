@@ -58,10 +58,10 @@ export function CampaignHeader({
           bug, so it centers against the text column as the prototype does. */}
       <div
         className={cn(
-          'grid gap-8',
+          'grid',
           isPetition
-            ? 'items-center min-[860px]:grid-cols-[1.1fr_1fr]'
-            : 'items-start min-[860px]:grid-cols-[1.4fr_1fr]',
+            ? 'items-center gap-x-[var(--gap)] gap-y-8 min-[860px]:grid-cols-[var(--petition-columns)]'
+            : 'items-start gap-8 min-[860px]:grid-cols-[1.4fr_1fr]',
         )}
       >
         <div className="flex flex-col gap-4">

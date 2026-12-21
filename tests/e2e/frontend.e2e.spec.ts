@@ -362,7 +362,8 @@ test.describe('Frontend', () => {
     const petitionURL = `http://localhost:3000/fr/${campaignFixture.orgSlug}/${campaignFixture.petitionSlug}`
     await page.goto(petitionURL)
 
-    await page.getByRole('button', { name: 'Je signe la pétition' }).click()
+    // `.first()`: the bottom CTA has the same label.
+    await page.getByRole('button', { name: 'Je signe la pétition' }).first().click()
     await page.getByPlaceholder('prenom@email.fr').fill(campaignFixture.signerEmail)
     // Required: the pseudo is the only name a signature is ever shown under.
     await page
@@ -405,7 +406,8 @@ test.describe('Frontend', () => {
     // signature is written on submit, no link to click.
     const secondPetitionURL = `http://localhost:3000/fr/${campaignFixture.orgSlug}/${campaignFixture.secondPetitionSlug}`
     await page.goto(secondPetitionURL)
-    await page.getByRole('button', { name: 'Je signe la pétition' }).click()
+    // `.first()`: the bottom CTA has the same label.
+    await page.getByRole('button', { name: 'Je signe la pétition' }).first().click()
     // Both come from the account: shown so the citizen sees what their
     // signature will carry, neither editable here.
     await expect(page.getByPlaceholder('prenom@email.fr')).toBeDisabled()
