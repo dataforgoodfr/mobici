@@ -144,7 +144,7 @@ describe('magic link', () => {
 
     // A mail scanner's visit.
     expect(await peekMagicLink(req, rawToken)).toEqual({
-      title: 'Confirme ta connexion à mobibi',
+      title: 'Confirme ta connexion à mobici',
       maskedEmail: 'c•••@example.com',
     })
     const { docs } = await payload.find({
@@ -192,7 +192,7 @@ describe('magic link', () => {
       return (await peekMagicLink(req, rawToken))?.title
     }
 
-    expect(await title('login')).toBe('Confirme ta connexion à mobibi')
+    expect(await title('login')).toBe('Confirme ta connexion à mobici')
     expect(await title('petition-signature')).toBe('Confirme ta signature')
   })
 

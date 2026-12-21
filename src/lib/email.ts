@@ -10,8 +10,8 @@ import type { EmailAdapter } from 'payload'
  */
 export const devEmailAdapter: EmailAdapter = ({ payload }) => ({
   name: 'console-dev',
-  defaultFromAddress: 'no-reply@mobibi.fr',
-  defaultFromName: 'mobibi',
+  defaultFromAddress: 'no-reply@mobici.fr',
+  defaultFromName: 'mobici',
   sendEmail: async (message) => {
     payload.logger.info(
       `\n--- email ---\nTo: ${JSON.stringify(message.to)}\nSubject: ${message.subject}\n\n${
@@ -28,8 +28,8 @@ export const devEmailAdapter: EmailAdapter = ({ payload }) => ({
  */
 export const emailAdapter: EmailAdapter | Promise<EmailAdapter> = process.env.SMTP_HOST
   ? nodemailerAdapter({
-      defaultFromAddress: process.env.SMTP_FROM_ADDRESS || 'no-reply@mobibi.fr',
-      defaultFromName: process.env.SMTP_FROM_NAME || 'mobibi',
+      defaultFromAddress: process.env.SMTP_FROM_ADDRESS || 'no-reply@mobici.fr',
+      defaultFromName: process.env.SMTP_FROM_NAME || 'mobici',
       transportOptions: {
         host: process.env.SMTP_HOST,
         port: Number(process.env.SMTP_PORT) || 587,

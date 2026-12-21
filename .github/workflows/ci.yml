@@ -32,17 +32,17 @@ jobs:
     name: Integration & e2e tests
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://mobibi:mobibi@localhost:5432/mobibi
-      DATABASE_URL_TEST: postgresql://mobibi:mobibi@localhost:5432/mobibi
+      DATABASE_URL: postgresql://mobici:mobici@localhost:5432/mobici
+      DATABASE_URL_TEST: postgresql://mobici:mobici@localhost:5432/mobici
       PAYLOAD_SECRET: ci-secret-not-for-production
       PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
     services:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: mobibi
-          POSTGRES_PASSWORD: mobibi
-          POSTGRES_DB: mobibi
+          POSTGRES_USER: mobici
+          POSTGRES_PASSWORD: mobici
+          POSTGRES_DB: mobici
         ports:
           - 5432:5432
         options: >-

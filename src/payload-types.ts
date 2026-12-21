@@ -223,7 +223,7 @@ export interface Organization {
    */
   shortName?: string | null;
   /**
-   * Main colour of the organization's pages, hex (e.g. #0f7a5a). Light colours are refused. Empty: mobibi's colours.
+   * Main colour of the organization's pages, hex (e.g. #0f7a5a). Light colours are refused. Empty: mobici's colours.
    */
   color?: string | null;
   logo?: (number | null) | Media;

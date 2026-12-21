@@ -127,7 +127,7 @@ MAP_DEPARTEMENT = {
     "99": "Français établis hors de France",
 }
 
-# Colonnes d'aide, après les 13 colonnes importées : jamais importées par mobibi.
+# Colonnes d'aide, après les 13 colonnes importées : jamais importées par mobici.
 EXTRA_COLS = [
     "groupe",
     "departement",

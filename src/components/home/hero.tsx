@@ -63,7 +63,7 @@ export function Hero({
             <span className="mt-2.5 block text-orange">Change les règles.</span>
           </Display>
           <p className="m-0 max-w-[520px] text-h3">
-            Interpelle tes élu·es, signe les pétitions qui comptent. mobibi rassemble les causes
+            Interpelle tes élu·es, signe les pétitions qui comptent. mobici rassemble les causes
             portées par les assos — et compte chacune de tes actions.
           </p>
           <Button
