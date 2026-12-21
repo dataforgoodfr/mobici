@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { nobody } from './access'
 import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
 import { Organizations } from './collections/Organizations'
@@ -16,6 +17,7 @@ import { InterpellationSubmissions } from './collections/InterpellationSubmissio
 import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Citizens } from './collections/Citizens'
 import { MagicLinks } from './collections/MagicLinks'
+import { deleteExpiredMagicLinks } from './jobs/deleteExpiredMagicLinks'
 import { emailAdapter } from './lib/email'
 import { ensureBucket, storagePlugin } from './lib/storage'
 import { migrations } from './migrations'
@@ -23,7 +25,7 @@ import { migrations } from './migrations'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-export default buildConfig({
+const config = buildConfig({
   // Deliberately NOT set: Payload's own `url` field on uploads hardcodes
   // `relative: false` once `serverURL` is set (`uploads/getBaseFields.js`),
   // switching every media URL from relative to absolute — which then needs
@@ -76,4 +78,23 @@ export default buildConfig({
   sharp,
   plugins: [storagePlugin()],
   onInit: ensureBucket,
+  // Runs inside the Node server, from its first API or admin request on. No role
+  // may drive it: Payload's defaults would let any signed-in citizen do so.
+  jobs: {
+    tasks: [deleteExpiredMagicLinks],
+    autoRun: [{ queue: 'default' }],
+    access: { run: () => false, queue: () => false, cancel: () => false },
+    jobsCollectionOverrides: ({ defaultJobsCollection }) => ({
+      ...defaultJobsCollection,
+      access: { read: nobody, create: nobody, update: nobody, delete: nobody },
+    }),
+  },
+})
+
+export default config.then((sanitized) => {
+  // Payload adds this global itself, open to any signed-in user, with no option to override it.
+  // `!`: better to fail at boot than to leave it open if Payload ever renames it.
+  const stats = sanitized.globals.find((global) => global.slug === 'payload-jobs-stats')!
+  Object.assign(stats.access, { read: nobody, update: nobody })
+  return sanitized
 })

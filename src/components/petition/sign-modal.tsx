@@ -189,7 +189,11 @@ export function SignModal({
                     }
                   />
                 ))}
-                {error && <p className="m-0 text-sm font-semibold text-destructive">{error}</p>}
+                {error && (
+                  <p role="alert" className="m-0 text-sm font-semibold text-destructive">
+                    {error}
+                  </p>
+                )}
                 <Button
                   type="submit"
                   variant="primary"
