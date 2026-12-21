@@ -1,4 +1,4 @@
-/** WCAG AA for large text and buttons. mobibi's own orange is at 3.6. */
+/** WCAG AA for large text and buttons. mobici's own orange is at 3.6. */
 const MIN_CONTRAST = 3
 
 const luminance = (hex: string): number => {
@@ -23,7 +23,7 @@ export const validateOrganizationColor = (value: string | null | undefined): tru
 
 /**
  * Validated again here: a colour saved before the contrast rule existed falls
- * back to mobibi's, and nothing but a hex colour reaches the CSS.
+ * back to mobici's, and nothing but a hex colour reaches the CSS.
  */
 export const organizationColorCss = (color?: string): string =>
   color && validateOrganizationColor(color) === true ? `:root{--org-accent:${color}}` : ''

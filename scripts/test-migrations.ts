@@ -54,7 +54,7 @@ const payload = (cwd: string, database: string, ...args: string[]) => {
 }
 
 const cycle = (name: string, run: (database: string) => void) => {
-  const database = `mobibi_migrations_${Date.now()}`
+  const database = `mobici_migrations_${Date.now()}`
   console.log(`\n=== ${name} (${database})`)
   psql(`CREATE DATABASE "${database}"`)
   try {
@@ -84,7 +84,7 @@ const known = new Set(migrations(base))
 if (migrations().every((file) => known.has(file))) {
   console.log(`\n=== B. seeded database: skipped, no migration added since ${BASE_REF}`)
 } else {
-  const worktree = mkdtempSync(path.join(tmpdir(), 'mobibi-base-'))
+  const worktree = mkdtempSync(path.join(tmpdir(), 'mobici-base-'))
   execFileSync('git', ['worktree', 'add', '--detach', worktree, base], { stdio: 'inherit' })
   try {
     execSync('pnpm install --frozen-lockfile --prefer-offline', { cwd: worktree, stdio: 'inherit' })

@@ -1,8 +1,8 @@
-# mobibi — agent guide
+# mobici — agent guide
 
 ## Product
 
-**mobibi** hosts citizen mobilisations run by nonprofits, in two forms:
+**mobici** hosts citizen mobilisations run by nonprofits, in two forms:
 
 - **Interpellation** : citizens contact elected officials (email / Twitter) using a pre-written message, then declare they did it. A per-target counter goes up.
 - **Petition** : citizens sign a text. A counter progresses toward tiers (paliers).

@@ -85,9 +85,9 @@ const INTENT_COPY: Record<
   { subject: string; lead: string; title?: string }
 > = {
   login: {
-    subject: 'Ton lien de connexion mobibi',
-    title: 'Confirme ta connexion à mobibi',
-    lead: 'Ouvre ce lien puis clique sur « Confirmer » pour te connecter à mobibi',
+    subject: 'Ton lien de connexion mobici',
+    title: 'Confirme ta connexion à mobici',
+    lead: 'Ouvre ce lien puis clique sur « Confirmer » pour te connecter à mobici',
   },
   'petition-signature': {
     subject: 'Confirme ta signature',

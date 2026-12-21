@@ -4,8 +4,7 @@ import type { Payload } from 'payload'
 import config from './payload.config'
 
 /**
- * Development seed built from the design handoff's mock data
- * (`design_handoff_mobibi/app/data.jsx`).
+ * Development seed: mock organizations, campaigns and targets.
  *
  * Idempotent: every document is upserted by its natural key, so it can be re-run.
  * It never deletes, so existing submissions and signatures are left alone.
