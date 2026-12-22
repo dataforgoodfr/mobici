@@ -3,7 +3,7 @@ import { channelLabel, ChannelIcon } from '@/components/brand/channel-icon'
 import { Pill } from '@/components/brand/pill'
 import { InterpellerModal } from '@/components/interpellation/interpeller-modal'
 import { Button } from '@/components/ui/button'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import { formatCount, formatDate } from '@/lib/format'
 import type { Locale } from '@/lib/locale'
 import type { ResolvedTarget } from '@/lib/resolveTarget'
@@ -23,7 +23,7 @@ export function TargetCard({
   mine,
 }: {
   target: ResolvedTarget
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
 }) {

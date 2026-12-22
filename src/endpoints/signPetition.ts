@@ -1,17 +1,18 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 
-import { issueMagicLink, readJsonBody, readLang } from '@/endpoints/magicLink'
+import { issueMagicLink } from '@/endpoints/auth/magicLink'
+import { getAccount } from '@/lib/auth/account'
 import { snapshotAnswers } from '@/lib/answers'
 import { ANSWER_TOO_LONG_ERROR, MAX_CITY_LENGTH } from '@/lib/limits'
+import { readJsonBody, readLang } from '@/lib/request'
 import { createSignatureOnce, type PendingSignature } from '@/lib/signatures'
 
 /**
  * « Je signe la pétition ». Two outcomes, one endpoint:
  *
- * - a citizen with a session signs immediately (`signed`) — a session is only
- *   ever minted by magic-link redemption, so they are verified by construction
- *   and nothing else needs checking;
+ * - a citizen with a session signs immediately (`signed`): a session is only
+ *   opened once the email is verified, so nothing else needs checking;
  * - anyone else gets a magic link carrying the filled-in form as its intent
  *   (`link-sent`), written only once they click it. Per CLAUDE.md: no
  *   optimistic counters, the citizen acts before having an account.
@@ -64,11 +65,12 @@ export const signPetition: Endpoint = {
 
     const pending: PendingSignature = { petitionId: petition.id, city, responses }
 
-    // Signed in: the account already carries a pseudo (`citizens.pseudo` is
+    // Signed in: the account already carries a pseudo (`accounts.pseudo` is
     // required), so nothing about the identity is submitted here — only the
     // signature itself.
-    if (req.user?.collection === 'citizens') {
-      const signed = await createSignatureOnce(req, req.user.id, pending)
+    const account = await getAccount(req.payload, req.headers)
+    if (account) {
+      const signed = await createSignatureOnce(req, account.id, pending)
       return Response.json({ status: signed ? 'signed' : 'already-signed' })
     }
 

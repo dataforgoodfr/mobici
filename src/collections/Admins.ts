@@ -5,8 +5,8 @@ import { isAdmin } from '@/access'
 /**
  * Platform administrators — the admin-panel login (password auth).
  *
- * Distinct from `citizens`, the public-site accounts, so the two sessions use
- * different cookies and different access rules.
+ * The only Payload auth collection. People on the public site are `accounts`,
+ * whose sessions are independent of this one.
  */
 export const Admins: CollectionConfig = {
   slug: 'admins',

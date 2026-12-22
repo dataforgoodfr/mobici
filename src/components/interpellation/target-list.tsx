@@ -11,7 +11,7 @@ import {
 } from '@/components/interpellation/around-me'
 import { TargetCard } from '@/components/interpellation/target-card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import type { ResolvedTarget } from '@/lib/resolveTarget'
 import type { CitizenSubmissions } from '@/lib/submissions'
@@ -34,7 +34,7 @@ export function TargetList({
   mine,
 }: {
   targets: ResolvedTarget[]
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
 }) {

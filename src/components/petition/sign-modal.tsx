@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { CampaignAdditionalField } from '@/lib/campaigns'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import { MAX_ANSWER_LENGTH, MAX_CITY_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 
@@ -27,7 +27,7 @@ type Step = 'form' | 'sent' | 'done'
  * server-side on the page (so it survives a reload, unlike anything the modal
  * holds) and threaded down to both CTAs.
  */
-export type SigningState = { citizen: CitizenIdentity | null; hasSigned: boolean }
+export type SigningState = { citizen: AccountIdentity | null; hasSigned: boolean }
 
 /**
  * « Je signe la pétition ». Mirrors `auth/login-modal.tsx` — same dialog
@@ -56,7 +56,7 @@ export function SignModal({
   petitionId: number
   petitionTitle: string
   additionalFields: CampaignAdditionalField[]
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   trigger: ReactElement
 }) {

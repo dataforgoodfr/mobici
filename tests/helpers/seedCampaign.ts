@@ -31,7 +31,7 @@ export const campaignFixture = {
   /** The address the signing test signs with — cleaned up by pattern below. */
   signerEmail: `e2e-signer-${run}@example.com`,
   signerCity: `Rennes ${run}`,
-  /** Chosen at signup — `citizens.pseudo` is required, so it always exists. */
+  /** Chosen at signup — `accounts.pseudo` is required, so it always exists. */
   signerPseudo: `Camille ${run}`,
   /** The address the interpellation test declares with. */
   interpellerEmail: `e2e-interpeller-${run}@example.com`,
@@ -227,7 +227,7 @@ export async function seedCampaignFixture(): Promise<void> {
   // list has a real difference to sort on — cheaper than asserting the
   // toggle's output order without any actual numbers behind it.
   const citizen = await payload.create({
-    collection: 'citizens',
+    collection: 'accounts',
     data: { email: `e2e-citizen-${run}@example.com`, pseudo: `Seed signer ${run}` },
   })
   citizenId = citizen.id
@@ -276,12 +276,12 @@ export async function cleanupCampaignFixture(): Promise<void> {
     })
   }
   if (citizenId) {
-    await payload.delete({ collection: 'citizens', id: citizenId })
+    await payload.delete({ collection: 'accounts', id: citizenId })
   }
   // The citizens the signing and interpellation tests created by clicking
   // their magic links, plus the links themselves.
   const flowEmails = [campaignFixture.signerEmail, campaignFixture.interpellerEmail]
-  await payload.delete({ collection: 'citizens', where: { email: { in: flowEmails } } })
+  await payload.delete({ collection: 'accounts', where: { email: { in: flowEmails } } })
   await payload.delete({ collection: 'magic-links', where: { email: { in: flowEmails } } })
   // Targets before the campaign: `campaign-targets` blocks deleting a target
   // with submissions, and the campaign relationship must still resolve.

@@ -8,9 +8,11 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { signPetition } from '@/endpoints/signPetition'
-import { consumeMagicLink, createMagicLink } from '@/lib/magicLink'
+import { consumeMagicLink, createMagicLink } from '@/lib/auth/magicLink'
 import { createSignature, hasSigned } from '@/lib/signatures'
 import config from '@/payload.config'
+
+import { signedInHeaders } from '../helpers/signedInHeaders'
 
 let payload: Payload
 let req: PayloadRequest
@@ -55,7 +57,7 @@ describe('petition signing', () => {
     petitionId = petition.id
 
     const citizen = await payload.create({
-      collection: 'citizens',
+      collection: 'accounts',
       data: { email: `signing-${run}-a@example.com`, pseudo: 'Alex', emailVerified: true },
     })
     citizenId = citizen.id
@@ -72,7 +74,7 @@ describe('petition signing', () => {
       where: { petition: { equals: petitionId } },
     })
     await payload.delete({
-      collection: 'citizens',
+      collection: 'accounts',
       where: { email: { contains: `signing-${run}` } },
     })
     await payload.delete({
@@ -125,7 +127,7 @@ describe('petition signing', () => {
 
   const newCitizen = (suffix: string) =>
     payload.create({
-      collection: 'citizens',
+      collection: 'accounts',
       data: { email: `signing-${run}-${suffix}@example.com`, pseudo: 'Noa', emailVerified: true },
     })
   const signatureRows = async (citizen: number): Promise<number> => {
@@ -163,10 +165,8 @@ describe('petition signing', () => {
     const before = await signatureCount()
 
     const sign = async () => {
-      const request = await createLocalReq(
-        { user: { ...citizen, collection: 'citizens' } },
-        payload,
-      )
+      const request = await createLocalReq({}, payload)
+      request.headers = await signedInHeaders(request, citizen.id)
       request.routeParams = { id: petitionId }
       request.json = async () => ({ lang: 'fr' })
       const response = await signPetition.handler(request)
@@ -204,14 +204,14 @@ describe('petition signing', () => {
 
     const result = await consumeMagicLink(req, rawToken)
     expect(result).not.toBeNull()
-    expect(result!.citizen.email).toBe(email)
-    expect(result!.citizen.emailVerified).toBe(true)
+    expect(result!.account.email).toBe(email)
+    expect(result!.account.emailVerified).toBe(true)
     // Built from the petition's own slugs, never from the verify request —
     // and carrying no « just signed » flag: the page derives that itself.
     expect(result!.redirectTo).toBe(`/fr/${orgSlug}/${petitionSlug}`)
 
     expect(await signatureCount()).toBe(before + 1)
-    expect(await hasSigned(payload, petitionId, result!.citizen.id)).toBe(true)
+    expect(await hasSigned(payload, petitionId, result!.account.id)).toBe(true)
   })
 
   it('replaying the same token does not sign twice', async () => {
@@ -309,8 +309,8 @@ describe('petition signing', () => {
         const page = status === 'draft' ? '/fr' : `/fr/${orgSlug}/${petitionSlug}`
         expect(result!.redirectTo).toBe(`${page}?magicLink=closed`)
         // The email was still proven.
-        expect(result!.cookie).toContain('citizen-token=')
-        expect(await signatureRows(result!.citizen.id)).toBe(0)
+        expect(result!.sessionToken).toBeTruthy()
+        expect(await signatureRows(result!.account.id)).toBe(0)
         expect(await signatureCount()).toBe(before)
       })
     },
@@ -343,7 +343,8 @@ describe('petition signing', () => {
 
   it('does not answer already-signed to any other validation error', async () => {
     const citizen = await newCitizen('refused-endpoint')
-    const request = await createLocalReq({ user: { ...citizen, collection: 'citizens' } }, payload)
+    const request = await createLocalReq({}, payload)
+    request.headers = await signedInHeaders(request, citizen.id)
     request.routeParams = { id: petitionId }
     request.json = async () => ({ lang: 'fr' })
     refuseSignatures()

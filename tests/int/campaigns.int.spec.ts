@@ -312,7 +312,7 @@ describe('getCampaign', () => {
     getCampaignPetitionId = petition.id
 
     const citizen = await getCampaignPayload.create({
-      collection: 'citizens',
+      collection: 'accounts',
       data: { email: `test-getcampaign-citizen-${run}@example.com`, pseudo: 'Sacha' },
     })
     getCampaignCitizenId = citizen.id
@@ -338,7 +338,7 @@ describe('getCampaign', () => {
       where: { id: { equals: getCampaignSignatureId } },
     })
     await getCampaignPayload.delete({
-      collection: 'citizens',
+      collection: 'accounts',
       where: { id: { equals: getCampaignCitizenId } },
     })
     await getCampaignPayload.delete({

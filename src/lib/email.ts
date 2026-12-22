@@ -24,7 +24,7 @@ export const devEmailAdapter: EmailAdapter = ({ payload }) => ({
 /**
  * Real transport, used whenever SMTP_HOST is set (production) — falls back
  * to `devEmailAdapter` otherwise (local dev / CI), so no SMTP creds are
- * needed to run this app locally. See CLAUDE.md → Decisions.
+ * needed to run this app locally. See CLAUDE.md → Auth.
  */
 export const emailAdapter: EmailAdapter | Promise<EmailAdapter> = process.env.SMTP_HOST
   ? nodemailerAdapter({

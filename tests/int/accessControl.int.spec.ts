@@ -2,10 +2,9 @@ import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import type { Admin, Citizen } from '@/payload-types'
+import type { Admin } from '@/payload-types'
 
 let payload: Payload
-let citizen: Citizen & { collection: 'citizens' }
 let admin: Admin & { collection: 'admins' }
 
 /** Unique per run so repeated runs never collide on emails or filenames. */
@@ -21,13 +20,6 @@ const pngFile = (name: string) => ({ data: png, mimetype: 'image/png', name, siz
 describe('access control', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    citizen = {
-      ...(await payload.create({
-        collection: 'citizens',
-        data: { email: `access-${run}-citizen@example.com`, pseudo: 'Probe' },
-      })),
-      collection: 'citizens',
-    }
     admin = {
       ...(await payload.create({
         collection: 'admins',
@@ -43,15 +35,12 @@ describe('access control', () => {
       where: { filename: { contains: `access-${run}` } },
     })
     await payload.delete({ collection: 'admins', where: { email: { contains: `access-${run}` } } })
-    await payload.delete({
-      collection: 'citizens',
-      where: { email: { contains: `access-${run}` } },
-    })
   })
 
   // Payload writes its default rule into the config at boot, so check behaviour, not missing keys.
-  it('no collection grants a citizen unrestricted writes', async () => {
-    const req = { user: citizen, payload } as unknown as PayloadRequest
+  it('no collection grants a signed-in non-admin unrestricted writes', async () => {
+    // No such user exists today; one would, the day a second auth collection is added.
+    const req = { user: { id: 1, collection: 'other' }, payload } as unknown as PayloadRequest
     const open: string[] = []
     for (const collection of payload.config.collections) {
       if (collection.slug.startsWith('payload-')) continue
@@ -63,27 +52,25 @@ describe('access control', () => {
   })
 
   describe('admins', () => {
-    it('a citizen cannot create an admin account', async () => {
+    it('the public cannot create an admin account', async () => {
       await expect(
         payload.create({
           collection: 'admins',
           data: { email: `access-${run}-evil@example.com`, password: 'pwned' },
-          user: citizen,
           overrideAccess: false,
         }),
       ).rejects.toThrow(/not allowed/i)
     })
 
-    it('a citizen cannot list, update or delete admins', async () => {
-      await expect(
-        payload.find({ collection: 'admins', user: citizen, overrideAccess: false }),
-      ).rejects.toThrow(/not allowed/i)
+    it('the public cannot list, update or delete admins', async () => {
+      await expect(payload.find({ collection: 'admins', overrideAccess: false })).rejects.toThrow(
+        /not allowed/i,
+      )
       await expect(
         payload.update({
           collection: 'admins',
           id: admin.id,
           data: { email: `access-${run}-hijacked@example.com` },
-          user: citizen,
           overrideAccess: false,
         }),
       ).rejects.toThrow(/not allowed/i)
@@ -91,7 +78,6 @@ describe('access control', () => {
         payload.delete({
           collection: 'admins',
           id: admin.id,
-          user: citizen,
           overrideAccess: false,
         }),
       ).rejects.toThrow(/not allowed/i)
@@ -109,7 +95,7 @@ describe('access control', () => {
   })
 
   describe('media', () => {
-    it('a citizen cannot upload, edit or delete media; anyone can read it', async () => {
+    it('the public cannot upload, edit or delete media; anyone can read it', async () => {
       const logo = await payload.create({
         collection: 'media',
         data: { alt: 'Org logo' },
@@ -122,8 +108,7 @@ describe('access control', () => {
         payload.create({
           collection: 'media',
           data: { alt: 'x' },
-          file: pngFile(`access-${run}-citizen.png`),
-          user: citizen,
+          file: pngFile(`access-${run}-public.png`),
           overrideAccess: false,
         }),
       ).rejects.toThrow(/not allowed/i)
@@ -132,12 +117,11 @@ describe('access control', () => {
           collection: 'media',
           id: logo.id,
           data: { alt: 'defaced' },
-          user: citizen,
           overrideAccess: false,
         }),
       ).rejects.toThrow(/not allowed/i)
       await expect(
-        payload.delete({ collection: 'media', id: logo.id, user: citizen, overrideAccess: false }),
+        payload.delete({ collection: 'media', id: logo.id, overrideAccess: false }),
       ).rejects.toThrow(/not allowed/i)
 
       const read = await payload.findByID({

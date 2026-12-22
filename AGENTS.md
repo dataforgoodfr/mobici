@@ -12,7 +12,7 @@
 - **Next.js 16** : App Router, Turbopack. Two route groups — `(frontend)` for the public site, `(payload)` for the admin panel and API.
 - **Payload 3.85** : CMS, admin panel, auth, REST + GraphQL. Config in `src/payload.config.ts`.
 - **Postgres** : via `@payloadcms/db-postgres`. Schema is pushed automatically in dev.
-- **Drizzle** : not used directly except for atomic counter updates in `src/lib/counters.ts`.
+- **Drizzle** : not used directly except for atomic updates in raw SQL, through `getDb()` (`src/lib/db.ts`).
 - **React 19 + Tailwind CSS 4 + shadcn** : `components.json` (style `base-nova`, lucide icons), components in `src/components/ui/`.
 - **pnpm 11 / Node 22**.
 
@@ -29,9 +29,9 @@
 - `/api/petitions/:id/sign` (POST) : writes the signature straight away for a citizen who already has a session, otherwise issues a magic link carrying the filled-in form as its intent.
 - `/api/campaign-targets/:id/interpellate` (POST) : the same two outcomes for « j'ai interpellé ». Mounted on the target, not on the campaign, because the target is the thing acted on and carries its own campaign — so the campaign is never trusted from the request body.
 - `/api/areas/lookup?lat=&lon=` (GET) : the areas containing a point (v1: the législative circonscription), for the « Autour de moi » filter. Public, cacheable, never logs the coordinates.
-- `/api/citizens/magic-link` (POST) : requests a magic link.
-- `/api/citizens/magic-link/verify` (POST) : redeems one, same-origin only, then redirects.
-- `/api/citizens/session/logout` (POST) : clears the citizen session. Not `/login`/`/logout`/`/verify/:id` — those paths are reserved, auto-registered by Payload on every auth-enabled collection.
+- `/api/accounts/magic-link` (POST) : requests a magic link.
+- `/api/accounts/magic-link/verify` (POST) : redeems one, same-origin only, then redirects.
+- `/api/accounts/session/logout` (POST) : revokes the session and clears its cookie.
 
 ## Data model
 
@@ -43,8 +43,9 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - `campaign-targets` : a person to contact, scoped to one interpellation; carries the channels.
 - `interpellation-submissions` : one declared « j'ai interpellé ».
 - `petition-signatures` : one signature.
-- `citizens` : public accounts (magic link).
-- `magic-links` : pending token + the action to perform when it is clicked.
+- `accounts` : the people using the public site. Submissions and signatures point at one through `citizen`, the person's role in that action.
+- `account-sessions` : one signed-in device; deleting the row signs it out. Server-only.
+- `magic-links` : pending token + the action to perform when it is confirmed. Server-only.
 - `admins` : platform administrators.
 - `media` : uploads.
 
@@ -74,11 +75,14 @@ Collections in `src/collections/`. Field and collection names are English; conte
 
 ## Auth
 
-- **Citizen sessions use a custom `AuthStrategy` with a distinct `citizen-token` cookie, never Payload's built-in login** (`src/lib/citizenSession.ts`) : `disableLocalStrategy` makes `payload.login()` 403 unconditionally, and Payload's built-in JWT strategy shares one cookie name across every auth collection — reusing it would collide with the admin panel's `payload-token` session on the same origin.
-- **`citizens.emailVerified` and `citizens.sessions` keep `access: { update: () => false }` on purpose** : `citizens.access.update` is `isAdminOrSelf`, so without the lock a citizen could self-verify their own email or forge a session id via their own REST `PATCH`. Only server-side redemption (`src/lib/magicLink.ts`) bypasses it, via the Local API's default `overrideAccess: true`.
+- **`accounts` is not a Payload auth collection; its sessions are ours** (`src/lib/auth/session.ts`) : Payload adds its own routes to every auth collection, and keeps a single `req.user` per request. This way `req.user` is always a platform admin, `getAccount()` always the person acting on the public site, and one browser can hold both sessions.
+- **Every way to sign in follows the same steps** (`consumeMagicLink()` is the example) : prove who you are, find the account (`account.ts`), open the session (`session.ts`), write what was pending (`pendingAction.ts`). A new method only replaces the first step.
+- **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
+- **`account-sessions.method` records how the person signed in**, so a page can require a given method.
+- **Accounts are admin-only through Payload's API** : the public site goes through our own endpoints. A changed email becomes unverified and closes the account's sessions (hooks in `Accounts.ts`).
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
-- **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`**, not check-then-write : a race would mint two sessions from one link, or — once a slice writes a submission/signature inside redemption — double-count an action. Keep any future write inside `consumeMagicLink()` on the far side of that claim.
-- **Every collection declares `create`/`update`/`delete`** : an omitted rule defaults to `Boolean(req.user)`, which any citizen session passes. Server-only writes use `nobody` (the Local API skips access). Enforced by `tests/int/accessControl.int.spec.ts`.
+- **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`** (`claimMagicLink()`), not check-then-write : two clicks at once would open two sessions and count the action twice. Every write of a redemption goes after that claim.
+- **Every collection declares `create`/`update`/`delete`** : an omitted rule defaults to `Boolean(req.user)`, which would open it to everyone the day a second auth collection is added. Server-only writes use `nobody` (the Local API skips access). Enforced by `tests/int/accessControl.int.spec.ts`.
 - **Email goes through SMTP (`@payloadcms/email-nodemailer`) when `SMTP_HOST` is set, console-log otherwise** (`src/lib/email.ts`)
 
 ## i18n
