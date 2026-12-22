@@ -2,6 +2,7 @@ import Image from 'next/image'
 
 export function Footer() {
   return (
+    // The petition page's hands hang down to this margin's edge (`petition-body.tsx`).
     <footer className="mt-[var(--section-y)] bg-ink text-paper">
       <div className="mx-auto max-w-[var(--container-max)] px-6 py-11.5">
         <div className="flex items-center gap-7">
