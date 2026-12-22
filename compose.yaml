@@ -29,6 +29,12 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM_ADDRESS: ''
       SMTP_FROM_NAME: ''
+      # An empty OIDC_ISSUER leaves magic links only. See .env.example.
+      OIDC_ISSUER: ''
+      OIDC_CLIENT_ID: ''
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REQUIRED_ROLE: ''
+      DASHBOARD_REQUIRE_OIDC: 'false'
     depends_on:
       postgres:
         condition: service_healthy

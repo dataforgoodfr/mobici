@@ -78,8 +78,6 @@ export interface Config {
     accounts: Account;
     'account-sessions': AccountSession;
     'magic-links': MagicLink;
-    campaigners: Campaigner;
-    'campaigner-sessions': CampaignerSession;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -109,8 +107,6 @@ export interface Config {
     accounts: AccountsSelect<false> | AccountsSelect<true>;
     'account-sessions': AccountSessionsSelect<false> | AccountSessionsSelect<true>;
     'magic-links': MagicLinksSelect<false> | MagicLinksSelect<true>;
-    campaigners: CampaignersSelect<false> | CampaignersSelect<true>;
-    'campaigner-sessions': CampaignerSessionsSelect<false> | CampaignerSessionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -496,9 +492,17 @@ export interface Account {
    */
   pseudo: string;
   /**
-   * Set automatically when a magic link is clicked.
+   * Set automatically when a magic link is confirmed, or by an OIDC sign-in.
    */
   emailVerified?: boolean | null;
+  /**
+   * Identity provider. Set on the first OIDC sign-in.
+   */
+  oidcIssuer?: string | null;
+  /**
+   * The person's id at the provider. Clear both fields to let another identity join this account by email.
+   */
+  oidcSubject?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -534,8 +538,12 @@ export interface AccountSession {
   id: number;
   account: number | Account;
   tokenHash: string;
-  method: 'magic-link';
+  method: 'magic-link' | 'oidc';
   expiresAt: string;
+  oidcSid?: string | null;
+  idToken?: string | null;
+  refreshToken?: string | null;
+  accessTokenExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -567,48 +575,6 @@ export interface MagicLink {
       | boolean
       | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "campaigners".
- */
-export interface Campaigner {
-  id: number;
-  email: string;
-  name?: string | null;
-  /**
-   * Set on first OIDC login; the identity provider that vouched for this person.
-   */
-  oidcIssuer?: string | null;
-  /**
-   * Set on first OIDC login; the stable user id at the identity provider.
-   */
-  oidcSubject?: string | null;
-  oidcOrganizations?: string[];
-  lastLoginAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "campaigner-sessions".
- */
-export interface CampaignerSession {
-  id: number;
-  campaigner: number | Campaigner;
-  expiresAt: string;
-  /**
-   * Session id from the identity provider, used for back-channel logout.
-   */
-  oidcSid?: string | null;
-  /**
-   * Kept as the hint for RP-initiated logout.
-   */
-  idToken?: string | null;
-  refreshToken?: string | null;
-  accessTokenExpiresAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -679,14 +645,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'magic-links';
         value: number | MagicLink;
-      } | null)
-    | ({
-        relationTo: 'campaigners';
-        value: number | Campaigner;
-      } | null)
-    | ({
-        relationTo: 'campaigner-sessions';
-        value: number | CampaignerSession;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -934,6 +892,8 @@ export interface AccountsSelect<T extends boolean = true> {
   email?: T;
   pseudo?: T;
   emailVerified?: T;
+  oidcIssuer?: T;
+  oidcSubject?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -946,6 +906,10 @@ export interface AccountSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
   method?: T;
   expiresAt?: T;
+  oidcSid?: T;
+  idToken?: T;
+  refreshToken?: T;
+  accessTokenExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -964,34 +928,6 @@ export interface MagicLinksSelect<T extends boolean = true> {
         type?: T;
         payload?: T;
       };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "campaigners_select".
- */
-export interface CampaignersSelect<T extends boolean = true> {
-  email?: T;
-  name?: T;
-  oidcIssuer?: T;
-  oidcSubject?: T;
-  oidcOrganizations?: T;
-  lastLoginAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "campaigner-sessions_select".
- */
-export interface CampaignerSessionsSelect<T extends boolean = true> {
-  campaigner?: T;
-  expiresAt?: T;
-  oidcSid?: T;
-  idToken?: T;
-  refreshToken?: T;
-  accessTokenExpiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

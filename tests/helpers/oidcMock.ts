@@ -8,8 +8,8 @@ export type MockUser = {
   email?: string
   email_verified?: boolean
   name?: string
+  given_name?: string
   roles?: string[]
-  organizations?: string[]
   sid?: string
 }
 
@@ -18,14 +18,13 @@ export type OidcMock = {
   setUser(user: MockUser): void
   tamperIdToken(patch: Record<string, unknown>): void
   failNextRefresh(): void
-  patchNextRefresh(body: Record<string, unknown>): void
   refreshCount(): number
   authorizeCode(authorizationUrl: string): Promise<URL>
   buildLogoutToken(claims: Record<string, unknown>): Promise<string>
   stop(): Promise<void>
 }
 
-const CLIENT_ID = 'mobibi'
+const CLIENT_ID = 'mobici'
 
 export const startOidcMock = async (port: number): Promise<OidcMock> => {
   const server = new OAuth2Server()
@@ -37,7 +36,6 @@ export const startOidcMock = async (port: number): Promise<OidcMock> => {
   let idTokenPatch: Record<string, unknown> | null = null
   let refreshCalls = 0
   let refreshArmed = false
-  let refreshPatch: Record<string, unknown> | null = null
 
   server.service.on('beforeTokenSigning', (token) => {
     const { payload } = token
@@ -47,13 +45,13 @@ export const startOidcMock = async (port: number): Promise<OidcMock> => {
 
     if (isAccessToken) {
       payload.resource_access = { [CLIENT_ID]: { roles: user.roles ?? [] } }
-      if (user.organizations !== undefined) payload.organization = user.organizations
       return
     }
 
     if (user.email !== undefined) payload.email = user.email
     if (user.email_verified !== undefined) payload.email_verified = user.email_verified
     if (user.name !== undefined) payload.name = user.name
+    if (user.given_name !== undefined) payload.given_name = user.given_name
     if (user.sid !== undefined) payload.sid = user.sid
     if (idTokenPatch) {
       Object.assign(payload, idTokenPatch)
@@ -64,10 +62,6 @@ export const startOidcMock = async (port: number): Promise<OidcMock> => {
   server.service.on('beforeResponse', (response, req) => {
     if (req.body.grant_type !== 'refresh_token') return
     refreshCalls += 1
-    if (refreshPatch) {
-      Object.assign(response.body as Record<string, unknown>, refreshPatch)
-      refreshPatch = null
-    }
     if (!refreshArmed) return
     refreshArmed = false
     response.statusCode = 400
@@ -84,9 +78,6 @@ export const startOidcMock = async (port: number): Promise<OidcMock> => {
     },
     failNextRefresh: () => {
       refreshArmed = true
-    },
-    patchNextRefresh: (body) => {
-      refreshPatch = body
     },
     refreshCount: () => refreshCalls,
     authorizeCode: async (authorizationUrl) => {

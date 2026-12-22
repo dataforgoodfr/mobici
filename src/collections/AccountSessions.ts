@@ -41,12 +41,37 @@ export const AccountSessions: CollectionConfig = {
       name: 'method',
       type: 'select',
       required: true,
-      options: [{ label: 'magic-link', value: 'magic-link' }],
+      options: [
+        { label: 'magic-link', value: 'magic-link' },
+        { label: 'oidc', value: 'oidc' },
+      ],
     },
     {
       name: 'expiresAt',
       type: 'date',
       required: true,
+    },
+    // The rest is only set on OIDC sessions.
+    {
+      // The provider's session id, which its back-channel logout names.
+      name: 'oidcSid',
+      type: 'text',
+      index: true,
+    },
+    {
+      // Sent back on logout, so the provider asks for no confirmation.
+      name: 'idToken',
+      type: 'text',
+    },
+    {
+      // Encrypted (`src/lib/auth/secretBox.ts`).
+      name: 'refreshToken',
+      type: 'text',
+    },
+    {
+      // Also the refresh lock, see `claimRefresh()`.
+      name: 'accessTokenExpiresAt',
+      type: 'date',
     },
   ],
 }

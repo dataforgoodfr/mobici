@@ -1,8 +1,9 @@
 import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload } from 'jose'
 import type { Payload, Where } from 'payload'
 
-import { getCampaignerAuthConfig } from './campaignerAuthConfig'
-import { getOidcClient } from './campaignerOidc'
+import { requireOidcConfig } from '@/lib/auth/config'
+import { getOidcClient } from '@/lib/auth/oidcClient'
+import { deleteSessions } from '@/lib/auth/session'
 
 const BACKCHANNEL_LOGOUT_EVENT = 'http://schemas.openid.net/event/backchannel-logout'
 
@@ -37,9 +38,7 @@ const reasonOf = (error: unknown): string => {
 
 // OpenID Connect Back-Channel Logout 1.0, section 2.6.
 const verifyLogoutToken = async (logoutToken: string): Promise<Verification> => {
-  const config = getCampaignerAuthConfig()
-  if (config.method !== 'oidc') throw new Error('Back-channel logout requires the oidc method')
-
+  const { clientId } = requireOidcConfig()
   const metadata = (await getOidcClient()).serverMetadata()
   if (!metadata.jwks_uri) throw new Error('The OIDC provider publishes no jwks_uri')
 
@@ -48,7 +47,7 @@ const verifyLogoutToken = async (logoutToken: string): Promise<Verification> => 
     // The discovered issuer, not the configured URL: it is what `oidcIssuer` was stored from.
     ;({ payload: claims } = await jwtVerify(logoutToken, keySetFor(metadata.jwks_uri), {
       issuer: metadata.issuer,
-      audience: config.oidc.clientId,
+      audience: clientId,
       algorithms: ['RS256', 'ES256', 'PS256'],
       maxTokenAge: '2 minutes',
       clockTolerance: '30s',
@@ -81,10 +80,14 @@ export const backchannelLogout = async (
   }
   const { claims } = verification
 
-  const conditions: Where[] = [{ 'campaigner.oidcIssuer': { equals: claims.issuer } }]
+  // Only the sessions the provider opened: the same person's magic-link ones are not its own.
+  const conditions: Where[] = [
+    { method: { equals: 'oidc' } },
+    { 'account.oidcIssuer': { equals: claims.issuer } },
+  ]
   if (claims.sid) conditions.push({ oidcSid: { equals: claims.sid } })
-  if (claims.sub) conditions.push({ 'campaigner.oidcSubject': { equals: claims.sub } })
+  if (claims.sub) conditions.push({ 'account.oidcSubject': { equals: claims.sub } })
 
-  await payload.delete({ collection: 'campaigner-sessions', where: { and: conditions } })
+  await deleteSessions(payload, { and: conditions })
   return true
 }

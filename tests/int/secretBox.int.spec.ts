@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { decryptSecret, encryptSecret } from '@/lib/secretBox'
+import { decryptSecret, encryptSecret } from '@/lib/auth/secretBox'
 
 const SECRET = 'payload-secret-for-tests'
 const PLAIN = 'refresh-token-123'

@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
 
 const VERSION = 'v1'
-const KEY_INFO = 'mobibi:campaigner-refresh-token'
+const KEY_INFO = 'mobici:oidc-refresh-token'
 const IV_BYTES = 12
 const TAG_BYTES = 16
 

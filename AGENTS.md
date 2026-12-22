@@ -13,7 +13,7 @@
 - **Payload 3.85** : CMS, admin panel, auth, REST + GraphQL. Config in `src/payload.config.ts`.
 - **Postgres** : via `@payloadcms/db-postgres`. Schema is pushed automatically in dev.
 - **Drizzle** : not used directly except for atomic updates in raw SQL, through `getDb()` (`src/lib/db.ts`).
-- **`openid-client` v6** : campaigner OIDC login (`src/lib/campaignerOidc.ts`).
+- **`openid-client` 6** : OIDC sign-in (`src/lib/auth/oidcClient.ts`), optional.
 - **React 19 + Tailwind CSS 4 + shadcn** : `components.json` (style `base-nova`, lucide icons), components in `src/components/ui/`.
 - **pnpm 11 / Node 22**.
 
@@ -24,7 +24,8 @@
 - `/:lang/:organization` : organization page and its mobilisations.
 - `/:lang/:organization/:slug` : a mobilisation, either type. Self-contained and shareable.
 - `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
-- `/:lang/dashboard` : signed-in campaigner page; a signed-out visitor goes straight to the provider. `/:lang/dashboard/login` : login error page only, never redirects by itself (no loop when the provider keeps refusing). Both 404 unless `CAMPAIGNER_AUTH_METHOD=oidc`.
+- `/:lang/dashboard` : for the people who run campaigns. Any account gets in for now, and only sees who it is signed in as.
+- `/:lang/dashboard/login` : the ways to sign in, and why the last try was refused. Never goes to the provider by itself, a refusal would loop.
 - `/admin` : Payload admin panel.
 - `/api/*` : Payload REST API. `/api/graphql` for GraphQL.
 - `/api/petitions/:id/recent-signatures` : custom endpoint returning only pseudo + city + date, so `petition-signatures` can stay admin-only and never expose citizen emails.
@@ -33,8 +34,8 @@
 - `/api/areas/lookup?lat=&lon=` (GET) : the areas containing a point (v1: the législative circonscription), for the « Autour de moi » filter. Public, cacheable, never logs the coordinates.
 - `/api/accounts/magic-link` (POST) : requests a magic link.
 - `/api/accounts/magic-link/verify` (POST) : redeems one, same-origin only, then redirects.
-- `/api/accounts/session/logout` (POST) : revokes the session and clears its cookie.
-- `/api/campaigners/oidc/authorize` (GET), `/oidc/callback` (GET), `/session/logout` (POST), `/oidc/backchannel-logout` (POST) : campaigner OIDC login, logout and provider-initiated logout. All 404 unless `CAMPAIGNER_AUTH_METHOD=oidc`.
+- `/api/accounts/session/logout` (POST) : revokes the session, clears its cookie, and answers where to end the provider's session, if there is one.
+- `/api/accounts/oidc/authorize` (GET), `/oidc/callback` (GET), `/oidc/backchannel-logout` (POST) : OIDC sign-in, and the provider ending its sessions. 404 when no provider is configured.
 
 ## Data model
 
@@ -49,8 +50,6 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - `accounts` : the people using the public site. Submissions and signatures point at one through `citizen`, the person's role in that action.
 - `account-sessions` : one signed-in device; deleting the row signs it out. Server-only.
 - `magic-links` : pending token + the action to perform when it is confirmed. Server-only.
-- `campaigners` : nonprofit staff who run campaigns; identity `(oidcIssuer, oidcSubject)` in OIDC mode, `email` unique for the future magic-link mode; `oidcOrganizations` holds the provider's organization aliases (claim `organization`, scope `organization:*`), rewritten on every login and refresh, not yet linked to `organizations`.
-- `campaigner-sessions` : one row per campaigner session (`nobody` access); OIDC fields nullable so a magic-link session fits.
 - `admins` : platform administrators.
 - `media` : uploads.
 
@@ -85,17 +84,16 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **Every way to sign in follows the same steps** (`consumeMagicLink()` is the example) : prove who you are, find the account (`account.ts`), open the session (`session.ts`), write what was pending (`pendingAction.ts`). A new method only replaces the first step.
 - **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
 - **`account-sessions.method` records how the person signed in**, so a page can require a given method.
+- **OIDC is optional and never the only way in by default** (`src/lib/auth/config.ts`, the only reader of its variables) : an installation without a provider must work fully with magic links. `DASHBOARD_REQUIRE_OIDC` closes the dashboard to them. Half a configuration refuses to start; an unreachable provider does not. Nothing may assume Keycloak: its client role is an optional setting, and no scope of its own is requested.
+- **An OIDC identity is `(oidcIssuer, oidcSubject)` on the account, never its email** (`findOrCreateOidcAccount()`) : a verified email serves once, to join the account that has it. An account linked to another identity is refused, and a later change of email at the provider is ignored.
+- **Read the dashboard's account with `getDashboardAccount()`, everything else with `getAccount()`** : the first asks the provider again when the access token has expired, and ends the session if it refuses or the required role is gone. Public pages must not wait for the provider, so there a disabled person stays signed in until the session ends (12 h at most).
+- **`accessTokenExpiresAt` doubles as the refresh lock** (`claimRefresh()`) : parallel requests must not refresh twice, a provider that rotates refresh tokens would refuse the second and end a valid session.
+- **An OIDC sign-in uses the first name as the pseudo** : it is public on signed petitions, so the full name is never stored.
 - **Accounts are admin-only through Payload's API** : the public site goes through our own endpoints. A changed email becomes unverified and closes the account's sessions (hooks in `Accounts.ts`).
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
 - **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`** (`claimMagicLink()`), not check-then-write : two clicks at once would open two sessions and count the action twice. Every write of a redemption goes after that claim.
 - **Every collection declares `create`/`update`/`delete`** : an omitted rule defaults to `Boolean(req.user)`, which would open it to everyone the day a second auth collection is added. Server-only writes use `nobody` (the Local API skips access). Enforced by `tests/int/accessControl.int.spec.ts`.
 - **`PAYLOAD_PUBLIC_SERVER_URL` is required in production** (`src/lib/serverURL.ts`) : checked when the server boots (`src/instrumentation.ts`), so a missing value answers 500 everywhere instead of emailing localhost links. Never derive the origin from the `Host` header: it can be forged.
-- **Campaigners are resolved by `getCampaigner(payload, headers)`, not an `AuthStrategy`** (`src/lib/campaignerSession.ts`) : Payload resolves one `req.user` per request, so a campaigner strategy would hide the citizen or admin session of someone signed in as both. Pass `user: { ...campaigner, collection: 'campaigners' }, overrideAccess: false` when acting on their behalf.
-- **One campaigner login method per installation** (`CAMPAIGNER_AUTH_METHOD`, read only in `src/lib/campaignerAuthConfig.ts`) : unset disables campaigners, a bad value or missing `OIDC_*` var refuses to start. `OIDC_REQUIRED_ROLE` is mandatory : without it an open provider (Google, GitHub) would hand a campaigner account to anyone, and the role is read from Keycloak's `resource_access` layout, so only providers exposing client roles are supported. Presence checks only — an unreachable provider must not stop mobibi from booting. Both collections are registered whatever the value, so schema and migrations never depend on env.
-- **Login requests the `organization:*` scope** (`src/lib/campaignerLogin.ts`) : it is the only one that lists every organization of a member of several, and Keycloak rejects the whole login with `invalid_scope` unless the `organization` client scope is assigned to the mobibi client (the portal adds it as optional) and Organizations are enabled on the realm.
-- **`accessTokenExpiresAt` doubles as the refresh lock** : `getCampaigner()` claims a refresh with one `UPDATE … WHERE access_token_expires_at IS NULL OR < now() RETURNING`, so parallel requests never refresh twice (a rotating provider would fail the second and end a valid session). Losers serve the request: the access token only gates the role check.
-- **The `campaigner-token` cookie lives a fixed 12 h; the row's `expiresAt` slides** : a refresh only rewrites the row, never the cookie, so tying the cookie to Keycloak's ~30 min refresh expiry would log active campaigners out.
-- **Campaigner refresh tokens are encrypted at rest** (`src/lib/secretBox.ts`, AES-256-GCM, key derived from `PAYLOAD_SECRET`).
 - **Email goes through SMTP (`@payloadcms/email-nodemailer`) when `SMTP_HOST` is set, console-log otherwise** (`src/lib/email.ts`)
 
 ## i18n
@@ -113,8 +111,8 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **`pnpm test:migrations`** : migrate → seed → down → up on a throwaway database, then the same with the base branch's migrations and seed already in, so a new migration meets existing rows. CI also fails when a collection changed without its migration (`.github/workflows/migrations.yml`).
 - **CI runs on every PR** (`.github/workflows/`) : format, lint, types, build, both test suites and the migration checks. Run `pnpm format`, `pnpm lint` and `pnpm exec tsc --noEmit` before pushing.
 - **Separate database** : both suites run against `DATABASE_URL_TEST` (see `.env.example`), not the dev database. `vitest.setup.ts` and `playwright.config.ts` each override `DATABASE_URL` before Payload's config is imported.
-- **OIDC tests run against `oauth2-mock-server`** (`tests/helpers/oidcMock.ts`) : int tests on port 4010, all in `campaignerOidc.int.spec.ts` because the issuer is process-wide; e2e on 4011, started by `playwright.config.ts`. Both force their OIDC env over `.env`.
-- **Int tests cap the Payload pool at 3** (`DATABASE_POOL_MAX` in `vitest.setup.ts`) : each file opens its own pool, and Payload's schema push at boot fills it, so one worker per core exhausts a local Postgres's 100 connections.
+- **OIDC tests run against `oauth2-mock-server`** (`tests/helpers/oidcMock.ts`) : int tests on port 4010, all in `oidc.int.spec.ts`; e2e on 4011, started by `playwright.config.ts`. Both override the OIDC variables of `.env`.
+- **Int tests cap the Payload pool at 3** (`DATABASE_POOL_MAX` in `vitest.setup.ts`) : each file opens its own, and one worker per core exhausts a local Postgres's 100 connections.
 - **Fixtures clean up after themselves** : each run suffixes slugs and emails with a timestamp and deletes its own rows.
 
 ## Skills

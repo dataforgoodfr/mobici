@@ -17,18 +17,12 @@ import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Accounts } from './collections/Accounts'
 import { AccountSessions } from './collections/AccountSessions'
 import { MagicLinks } from './collections/MagicLinks'
-import { Campaigners } from './collections/Campaigners'
-import { CampaignerSessions } from './collections/CampaignerSessions'
-import { getCampaignerAuthConfig } from './lib/campaignerAuthConfig'
 import { emailAdapter } from './lib/email'
 import { ensureBucket, storagePlugin } from './lib/storage'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-
-// Throws on a bad campaigner auth config, so a misconfigured install fails at boot.
-getCampaignerAuthConfig()
 
 export default buildConfig({
   // Deliberately NOT set: Payload's own `url` field on uploads hardcodes
@@ -60,8 +54,6 @@ export default buildConfig({
     Accounts,
     AccountSessions,
     MagicLinks,
-    Campaigners,
-    CampaignerSessions,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and
   // everything on the submission/signature side stay single-valued.

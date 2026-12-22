@@ -30,16 +30,16 @@ process.env.DATABASE_URL = databaseUrl
 
 // Set here as well as on the server: this process imports payload.config for seeding, and a
 // developer's `.env` may point OIDC at a real provider.
-const campaignerAuthEnv = {
-  CAMPAIGNER_AUTH_METHOD: 'oidc',
+const authEnv = {
   OIDC_ISSUER: 'http://localhost:4011',
-  OIDC_CLIENT_ID: 'mobibi',
+  OIDC_CLIENT_ID: 'mobici',
   OIDC_CLIENT_SECRET: 'test-secret',
   OIDC_REQUIRED_ROLE: 'access',
+  DASHBOARD_REQUIRE_OIDC: '',
   PAYLOAD_PUBLIC_SERVER_URL: 'http://localhost:3000',
 }
 
-Object.assign(process.env, campaignerAuthEnv)
+Object.assign(process.env, authEnv)
 
 const baseURL = 'http://localhost:3000'
 
@@ -91,7 +91,7 @@ export default defineConfig({
        * this command to `pnpm build && pnpm start`).
        */
       reuseExistingServer: false,
-      env: { ...definedEnv, DATABASE_URL: databaseUrl, ...campaignerAuthEnv },
+      env: { ...definedEnv, DATABASE_URL: databaseUrl, ...authEnv },
     },
   ],
 })

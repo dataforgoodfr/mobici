@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
-import { accountSessionCookie, deleteAccountSession, readSessionToken } from '@/lib/auth/session'
+import { accountSessionCookie, revokePreviousSession } from '@/lib/auth/session'
 import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/auth/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
@@ -79,13 +79,20 @@ export const issueMagicLink = async (
   })
 }
 
-/** Requests a plain sign-in link — no pending action attached. */
+/**
+ * Requests a plain sign-in link — no pending action attached. `dashboard` makes it
+ * land there; a flag rather than a path, so the body cannot choose the destination.
+ */
 export const requestMagicLink: Endpoint = {
   path: '/magic-link',
   method: 'post',
   handler: async (req: PayloadRequest) => {
     const body = await readJsonBody(req)
-    return issueMagicLink(req, { body, lang: readLang(body.lang) })
+    return issueMagicLink(req, {
+      body,
+      lang: readLang(body.lang),
+      intent: { type: 'login', payload: { dashboard: body.dashboard === true } },
+    })
   },
 }
 
@@ -114,14 +121,7 @@ export const confirmMagicLink: Endpoint = {
 
     const result = typeof token === 'string' && token ? await consumeMagicLink(req, token) : null
 
-    // The new cookie replaces this browser's previous session: revoke it, or
-    // nobody could sign it out. A failure must not undo a sign-in that worked.
-    const previousToken = result && readSessionToken(req.headers)
-    if (previousToken) {
-      await deleteAccountSession(req.payload, previousToken).catch((err) =>
-        req.payload.logger.error({ err, msg: 'Could not revoke the previous session' }),
-      )
-    }
+    if (result) await revokePreviousSession(req)
 
     const destination = result?.redirectTo ?? (await deadLinkRedirect(req, token, lang))
 

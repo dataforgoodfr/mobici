@@ -6,9 +6,6 @@ import { AccountMenu } from '@/components/auth/account-menu'
 import { LoginModal } from '@/components/auth/login-modal'
 import { Logo } from '@/components/brand/logo'
 import { getAccount, toAccountIdentity } from '@/lib/auth/account'
-import { CampaignerMenu } from '@/components/auth/campaigner-menu'
-import { getCampaignerAuthConfig } from '@/lib/campaignerAuthConfig'
-import { getCampaigner } from '@/lib/campaignerSession'
 import type { Locale } from '@/lib/locale'
 import { cn } from '@/lib/utils'
 import config from '@payload-config'
@@ -22,12 +19,7 @@ import config from '@payload-config'
  */
 export async function TopNav({ lang }: { lang: Locale }) {
   const payload = await getPayload({ config })
-  const requestHeaders = await headers()
-  const account = await getAccount(payload, requestHeaders)
-  const campaigner =
-    !account && getCampaignerAuthConfig().method === 'oidc'
-      ? await getCampaigner(payload, requestHeaders)
-      : null
+  const account = await getAccount(payload, await headers())
 
   return (
     <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper">
@@ -44,9 +36,12 @@ export async function TopNav({ lang }: { lang: Locale }) {
             Mobilisations
           </Link>
           {account ? (
-            <AccountMenu account={toAccountIdentity(account)} />
-          ) : campaigner ? (
-            <CampaignerMenu campaigner={campaigner} lang={lang} />
+            <AccountMenu
+              account={toAccountIdentity(account)}
+              // Until memberships exist, having come through the provider is the only
+              // sign that someone runs campaigns.
+              dashboardHref={account.oidcSubject ? `/${lang}/dashboard` : undefined}
+            />
           ) : (
             <LoginModal lang={lang} />
           )}

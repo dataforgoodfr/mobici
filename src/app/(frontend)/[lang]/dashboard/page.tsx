@@ -5,9 +5,9 @@ import { getPayload } from 'payload'
 
 import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
-import { Button } from '@/components/ui/button'
-import { getCampaignerAuthConfig } from '@/lib/campaignerAuthConfig'
-import { getCampaigner } from '@/lib/campaignerSession'
+import { getAuthConfig } from '@/lib/auth/config'
+import { getDashboardAccount } from '@/lib/auth/dashboard'
+import { oidcLoginPath } from '@/lib/auth/oidcLogin'
 import { isLocale } from '@/lib/locale'
 import config from '@payload-config'
 
@@ -17,16 +17,16 @@ export const metadata: Metadata = { title: 'Tableau de bord', robots: { index: f
 
 export default async function DashboardPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
-  if (!isLocale(lang) || getCampaignerAuthConfig().method !== 'oidc') notFound()
+  if (!isLocale(lang)) notFound()
 
   const payload = await getPayload({ config })
-  const campaigner = await getCampaigner(payload, await headers())
-  if (!campaigner) {
-    redirect(`/api/campaigners/oidc/authorize?returnTo=${encodeURIComponent(`/${lang}/dashboard`)}`)
+  const account = await getDashboardAccount(payload, await headers())
+  if (!account) {
+    // With a single way in, there is nothing to choose: go straight to the provider.
+    redirect(
+      getAuthConfig().dashboardRequiresOidc ? oidcLoginPath(lang) : `/${lang}/dashboard/login`,
+    )
   }
-
-  const identity = campaigner.name ? `${campaigner.name} (${campaigner.email})` : campaigner.email
-  const organizations = campaigner.oidcOrganizations ?? []
 
   return (
     <main className="mx-auto max-w-[var(--container-max)] px-6 py-[var(--section-y)]">
@@ -34,24 +34,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
         <Display as="h1" className="text-[2.5rem]">
           Tableau de bord
         </Display>
-        <p className="font-semibold">Connecté·e en tant que {identity}</p>
-        {organizations.length > 0 ? (
-          <div>
-            <p>Vos organisations :</p>
-            <ul aria-label="Vos organisations" className="list-disc pl-6">
-              {organizations.map((alias) => (
-                <li key={alias}>{alias}</li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p>Votre compte n&apos;est rattaché à aucune organisation pour le moment.</p>
-        )}
-        <form method="post" action="/api/campaigners/session/logout">
-          <Button type="submit" variant="outline">
-            Se déconnecter du tableau de bord
-          </Button>
-        </form>
+        <p className="font-semibold">
+          Connecté·e en tant que {account.pseudo} ({account.email})
+        </p>
+        <p>Ton compte n&apos;est rattaché à aucune organisation pour le moment.</p>
       </Card>
     </main>
   )

@@ -7,8 +7,8 @@ mock.setUser({
   email: 'e2e-campaigner@example.com',
   email_verified: true,
   name: 'Camille Martin',
+  given_name: 'Camille',
   roles: ['access'],
-  organizations: ['amis-du-velo', 'quartiers-solidaires'],
   sid: 'e2e-sid',
 })
 

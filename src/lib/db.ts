@@ -16,9 +16,8 @@ export const getDrizzleDb = (payload: Payload): DrizzleLike =>
  * write commits or rolls back together with the rest of the request. Falls
  * back to the pooled handle when the operation runs outside a transaction.
  *
- * Shared by `lib/counters.ts` (counter increments) and `lib/auth/magicLink.ts`
- * (the atomic single-use claim on a magic link) — both need raw SQL for the
- * same reason: a read-modify-write loses updates under concurrency.
+ * For the writes that must be atomic (counters, single-use claims, joining an OIDC
+ * identity): a read-modify-write loses updates under concurrency.
  */
 export const getDb = (req: PayloadRequest): DrizzleLike => {
   if (req.transactionID !== undefined) {

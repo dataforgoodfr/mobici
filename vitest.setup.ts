@@ -25,15 +25,13 @@ process.env.DATABASE_URL = testDatabaseUrl
 // connections, one worker per core exhausts a local Postgres's max_connections of 100.
 process.env.DATABASE_POOL_MAX = '3'
 
-// Forced, not defaulted: a developer's `.env` points OIDC at a real Keycloak, and the
+// Forced, not defaulted: a developer's `.env` may point at a real provider, and the
 // int tests must only ever talk to the mock started on port 4010.
-const campaignerAuthTestEnv = {
-  CAMPAIGNER_AUTH_METHOD: 'oidc',
+Object.assign(process.env, {
   OIDC_ISSUER: 'http://localhost:4010',
-  OIDC_CLIENT_ID: 'mobibi',
+  OIDC_CLIENT_ID: 'mobici',
   OIDC_CLIENT_SECRET: 'test-secret',
   OIDC_REQUIRED_ROLE: 'access',
+  DASHBOARD_REQUIRE_OIDC: '',
   PAYLOAD_PUBLIC_SERVER_URL: 'http://localhost:3000',
-}
-
-Object.assign(process.env, campaignerAuthTestEnv)
+})
