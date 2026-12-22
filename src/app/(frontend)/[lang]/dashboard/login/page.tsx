@@ -33,7 +33,7 @@ export default async function DashboardLoginPage({
   return (
     <main className="mx-auto max-w-[var(--container-max)] px-6 py-[var(--section-y)]">
       <Card className="flex flex-col items-start gap-5 p-8">
-        <Display as="h1" opsz={40} className="text-[2.5rem]">
+        <Display as="h1" className="text-[2.5rem]">
           Connexion
         </Display>
         <p>{message}</p>

@@ -1,28 +1,33 @@
+import Image from 'next/image'
+
 export function Footer() {
   return (
-    <footer className="mt-[var(--section-y)] border-t-[length:var(--bd-w)] border-ink bg-ink text-paper">
-      <div className="mx-auto flex max-w-[var(--container-max)] flex-wrap items-start gap-7 px-6 py-11">
-        <div className="min-w-60">
-          <div className="text-[1.9rem] font-extrabold tracking-[-0.04em]">
-            mob<span className="text-accent">i</span>b<span className="text-accent-2">i</span>
-          </div>
-          <p className="max-w-80 text-[0.9rem] leading-normal opacity-80">
-            On rassemble les citoyen·nes autour des causes qui comptent. Une voix, ça compte. Des
-            milliers, ça pèse.
+    // The petition page's hands hang down to this margin's edge (`petition-body.tsx`).
+    <footer className="mt-[var(--section-y)] bg-ink text-paper">
+      <div className="mx-auto max-w-[var(--container-max)] px-6 py-11.5">
+        <div className="flex items-center gap-7">
+          <Image src="/logo-mini.svg" alt="mobici" width={61} height={51} className="shrink-0" />
+          <p className="text-base leading-snug font-semibold">
+            On rassemble les citoyen·nes autour des causes qui comptent.{' '}
+            <span className="sm:block">Une voix, ça compte. Des milliers, ça pèse.</span>
           </p>
         </div>
-        <div className="flex-1" />
-        <div className="text-sm leading-loose opacity-85">
-          <div className="mb-1 font-extrabold opacity-100">Le projet</div>
-          Mobilisations · Associations · Manifeste
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-sm">
+          <p>Mobilisations · Associations · Manifeste · RGPD · Mentions légales · Contact</p>
+          <p className="flex flex-wrap items-center text-xs">
+            mobici {new Date().getFullYear()} - un projet développé par
+            {/* Negative margins: the file has wide empty borders. */}
+            <a href="https://dataforgood.fr" className="-my-4 -mr-2">
+              <Image
+                src="/data-for-good.png"
+                alt="Data For Good"
+                width={174}
+                height={62}
+                unoptimized
+              />
+            </a>
+          </p>
         </div>
-        <div className="text-sm leading-loose opacity-85">
-          <div className="mb-1 font-extrabold opacity-100">Pratique</div>
-          RGPD · Mentions légales · Contact
-        </div>
-      </div>
-      <div className="border-t border-white/15 px-6 py-4 text-center text-[0.78rem] opacity-60">
-        mobibi {new Date().getFullYear()}.
       </div>
     </footer>
   )

@@ -7,6 +7,10 @@ node_modules
 .next
 out
 build
+
+# built by the Dockerfile's circos stage
+data/out
+data/__pycache__
 coverage
 
 # tests

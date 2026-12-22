@@ -24,10 +24,10 @@ export function CampaignList({ campaigns, lang }: { campaigns: CampaignSummary[]
   return (
     <section
       id="liste-mob"
-      className="mx-auto max-w-[var(--container-max)] px-6 pt-[var(--section-y)] [scroll-margin-top:70px]"
+      className="mx-auto max-w-[var(--container-max)] px-6 pt-10 [scroll-margin-top:70px]"
     >
-      <div className="mb-6.5 flex flex-wrap items-end justify-between gap-5">
-        <Display as="h2" opsz={40} className="text-[2.5rem]">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-5">
+        <Display as="h2" className="text-[1.5625rem]">
           Mobilisations en cours
         </Display>
         <ToggleGroup
@@ -49,9 +49,7 @@ export function CampaignList({ campaigns, lang }: { campaigns: CampaignSummary[]
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-16 text-center font-bold text-ink-60">
-          Aucune mobilisation pour le moment.
-        </p>
+        <p className="py-16 text-center font-bold text-gray">Aucune mobilisation pour le moment.</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(330px,1fr))] gap-[var(--gap)]">
           {filtered.map((campaign) => (

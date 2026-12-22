@@ -46,7 +46,7 @@ function DialogBackdrop({ className, ...props }: DialogPrimitive.Backdrop.Props)
     <DialogPrimitive.Backdrop
       data-slot="dialog-backdrop"
       className={cn(
-        'fixed inset-0 z-80 bg-[rgba(15,18,40,.55)] backdrop-blur-[3px]',
+        'fixed inset-0 z-80 bg-black/55 backdrop-blur-[3px]',
         'data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-150',
         className,
       )}
@@ -129,10 +129,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn(
-        'font-display text-[1.65rem] leading-[1.08] font-extrabold text-ink uppercase',
-        className,
-      )}
+      className={cn('text-2xl leading-tight font-extrabold text-ink uppercase', className)}
       {...props}
     />
   )
@@ -142,7 +139,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('mt-1 text-[0.85rem] font-semibold text-ink-60', className)}
+      className={cn('mt-1 text-[0.85rem] font-semibold text-gray', className)}
       {...props}
     />
   )

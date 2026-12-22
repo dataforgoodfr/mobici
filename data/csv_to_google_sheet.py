@@ -3,54 +3,64 @@
 #     "pandas",
 #     "gspread",
 #     "google-auth",
+#     "python-dotenv",
 # ]
 # ///
 
+import argparse
+import json
+import os
+import re
+
+from dotenv import load_dotenv
 import gspread
 import pandas as pd
 
-# === 1. Saisie interactive des paramètres ===
-csv_path = (
-    input(
-        "Chemin du fichier CSV [deputes_et_contactes_tricouteuse.csv] : "
-    ).strip()
-    or "deputes_et_contactes_tricouteuse.csv"
+from import_template import check_columns
+
+load_dotenv()
+
+parser = argparse.ArgumentParser(
+    description="Envoyer un fichier CSV vers un onglet Google Sheets."
 )
+parser.add_argument("--csv", required=True, help="Chemin vers le fichier CSV")
+parser.add_argument("--sheet", required=True, help="URL ou ID du Google Sheet")
+parser.add_argument("--tab", required=True, help="Nom de l'onglet de destination")
+args = parser.parse_args()
 
-sheet_name = (
-    input("Nom ou URL du Google Sheet [mobibi_test] : ").strip()
-    or "mobibi_test"
-)
+# Lecture en texte brut pour conserver les zéros initiaux (ex: "04") et les cellules vides
+df = pd.read_csv(args.csv, dtype=str, keep_default_na=False)
+# Avant toute écriture : un CSV hors modèle ne doit jamais remplacer l'onglet.
+check_columns(df)
 
-credentials_path = (
-    input(
-        "Chemin vers le fichier credentials JSON [credentials.json] : "
-    ).strip()
-    or "credentials.json"
-)
+# Connexion via la variable d'environnement (compatible .env local et secret GitHub Actions)
+credentials_json = os.environ.get("GOOGLE_CREDENTIALS_JSON", "").strip()
+if not credentials_json:
+    raise SystemExit("GOOGLE_CREDENTIALS_JSON est vide ou absente (voir .env.example).")
+credentials_dict = json.loads(credentials_json)
+gc = gspread.service_account_from_dict(credentials_dict)
 
-# === 2. Lecture du fichier CSV ===
-print(f"\nLecture du fichier CSV : {csv_path}...")
-df = pd.read_csv(csv_path)
-
-# Remplacement des valeurs NaN par des chaînes vides
-df = df.fillna("")
-
-# === 3. Connexion à Google Sheets ===
-print("Connexion à Google Sheets...")
-gc = gspread.service_account(filename=credentials_path)
-
-# === 4. Ouverture de la feuille (support du nom ou de l'URL) ===
-if sheet_name.startswith("http://") or sheet_name.startswith("https://"):
-  sh = gc.open_by_url(sheet_name)
+# Ouverture par URL ou par ID (44 caractères)
+if args.sheet.startswith("http"):
+    sh = gc.open_by_url(args.sheet)
+elif re.fullmatch(r"[A-Za-z0-9_-]{44}", args.sheet):
+    sh = gc.open_by_key(args.sheet)
 else:
-  sh = gc.open(sheet_name)
+    raise ValueError("Le paramètre --sheet doit être une URL http(s) ou un ID de 44 caractères.")
 
-worksheet = sh.get_worksheet(0)
+# Sélection de l'onglet (création s'il n'existe pas encore)
+try:
+    worksheet = sh.worksheet(args.tab)
+except gspread.WorksheetNotFound:
+    worksheet = sh.add_worksheet(
+        title=args.tab,
+        rows=max(len(df) + 1, 100),
+        cols=max(len(df.columns), 26),
+    )
 
-# === 5. Envoi des données ===
-print(f"Envoi des données vers le Google Sheet '{sh.title}'...")
+# Effacement et remplacement uniquement sur l'onglet ciblé en mode RAW
 worksheet.clear()
-worksheet.update([df.columns.values.tolist()] + df.values.tolist())
+rows = [df.columns.tolist()] + df.values.tolist()
+worksheet.update(rows, value_input_option="RAW")
 
-print("Importation réussie avec succès !")
+print(f"{len(df)} lignes écrites dans '{args.tab}' : {worksheet.url}")

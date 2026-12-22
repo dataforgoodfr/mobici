@@ -4,8 +4,7 @@ import type { Payload } from 'payload'
 import config from './payload.config'
 
 /**
- * Development seed built from the design handoff's mock data
- * (`design_handoff_mobibi/app/data.jsx`).
+ * Development seed: mock organizations, campaigns and targets.
  *
  * Idempotent: every document is upserted by its natural key, so it can be re-run.
  * It never deletes, so existing submissions and signatures are left alone.
@@ -102,6 +101,18 @@ const TARGETS = [
   ['Karima', 'Dubois', 'Députée', 'RDPI', 'Hautes-Pyrénées', '@k_dubois', 'k.dubois@exemple.fr'],
   ['Lucas', 'Garnier', 'Ministre', 'Gouvernement', 'Intérieur', '@l_garnier', 'cabinet@exemple.fr'],
 ] as const
+
+// Député·es only: senators and ministers have no circonscription. Each is the
+// one holding the préfecture's commune point, so typing the city name matches.
+const TARGET_AREAS: Record<string, string> = {
+  Vasseur: 'fr-circo:33-01', // Bordeaux
+  Roy: 'fr-circo:59-11', // Lille
+  Brun: 'fr-circo:76-01', // Rouen
+  Benali: 'fr-circo:34-08', // Montpellier
+  Petit: 'fr-circo:57-03', // Metz
+  Caron: 'fr-circo:32-01', // Auch
+  Dubois: 'fr-circo:65-01', // Tarbes
+}
 
 const FIRST_NAMES = [
   'Nina',
@@ -208,7 +219,7 @@ type SeedCollection =
   | 'interpellations'
   | 'petitions'
   | 'campaign-targets'
-  | 'citizens'
+  | 'accounts'
   | 'petition-signatures'
 
 /**
@@ -347,6 +358,7 @@ export const seed = async (payload: Payload): Promise<void> => {
       role,
       politicalGroup,
       district,
+      area: TARGET_AREAS[lastName] ?? null,
       tags: [politicalGroup, district],
       channels: [
         channelRow('email', {
@@ -373,14 +385,14 @@ export const seed = async (payload: Payload): Promise<void> => {
     const email = `seed-citizen-${index}@exemple.fr`
     const citizen = await upsert(
       payload,
-      'citizens',
+      'accounts',
       { email: { equals: email } },
       { email, pseudo },
     )
     citizenIds.push(citizen.id)
   }
 
-  payload.logger.info(`citizens: ${CITIZENS.length}`)
+  payload.logger.info(`accounts: ${CITIZENS.length}`)
 
   // `submission_count` only moves through `incrementInterpellationCounters` (an
   // `afterChange` hook gated on `operation === 'create'`), and submissions have

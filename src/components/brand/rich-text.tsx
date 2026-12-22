@@ -25,7 +25,7 @@ export function RichText({
   return (
     <RichTextRenderer
       data={data as SerializedEditorState}
-      className={cn('[&_p+p]:mt-3 [&_p]:leading-relaxed', className)}
+      className={cn('[&_p+p]:mt-3 [&_p]:leading-normal', className)}
     />
   )
 }

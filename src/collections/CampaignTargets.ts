@@ -4,6 +4,7 @@ import { APIError } from 'payload'
 import { isAdmin, publishedCampaignOrAdminViaCampaign } from '@/access'
 import { submitInterpellation } from '@/endpoints/submitInterpellation'
 import { channelTypeField, feedbackFieldsField } from '@/fields/channels'
+import { isAreaCode } from '@/lib/areas'
 
 /**
  * Deleting a target would silently destroy the record of every citizen who acted
@@ -107,6 +108,19 @@ export const CampaignTargets: CollectionConfig = {
       type: 'text',
       index: true,
       admin: { description: 'Département or constituency, e.g. « Loire-Atlantique ».' },
+    },
+    {
+      name: 'area',
+      type: 'text',
+      index: true,
+      validate: async (value: string | null | undefined) =>
+        !value ||
+        (await isAreaCode(value)) ||
+        'Unknown area. Expected a circonscription such as « fr-circo:01-01 » or « fr-circo:2A-01 ».',
+      admin: {
+        description:
+          'Area this person represents, « <country>-<level>:<code> », e.g. « fr-circo:38-01 ». Drives the « Autour de moi » filter.',
+      },
     },
     {
       name: 'tags',

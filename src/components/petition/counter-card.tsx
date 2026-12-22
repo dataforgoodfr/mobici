@@ -59,17 +59,16 @@ export function CounterCard({
   }, [count])
 
   const progress = nextTier ? Math.min(100, (count / nextTier.threshold) * 100) : 100
-  const remaining = nextTier ? Math.max(0, nextTier.threshold - count) : 0
 
   return (
     <Card className="p-[var(--pad)] text-center">
       <div
-        className="font-display text-[clamp(64px,10vw,128px)] leading-[0.85] tracking-[-0.02em] text-accent"
+        className="text-[clamp(3rem,7vw,5rem)] leading-none font-extrabold text-accent"
         data-testid="petition-count"
       >
         {formatCount(displayed, lang)}
       </div>
-      <div className="mt-2 text-sm font-bold text-ink-60">signatures et ça continue de monter</div>
+      <div className="mt-2 text-sm font-bold text-gray">signatures et ça continue de monter</div>
 
       {nextTier && (
         <div className="mt-5">
@@ -78,12 +77,9 @@ export function CounterCard({
               <ProgressIndicator />
             </ProgressTrack>
           </Progress>
-          <div className="mt-2 text-[0.85rem] font-bold text-ink-60">
-            {remaining > 0 ? (
-              <>
-                Prochain palier : {formatCount(nextTier.threshold, lang)} — « {nextTier.label} » ·
-                plus que {formatCount(remaining, lang)}
-              </>
+          <div className="mt-2 text-[0.85rem] font-bold text-gray">
+            {count < nextTier.threshold ? (
+              <>Prochain palier : {formatCount(nextTier.threshold, lang)}</>
             ) : (
               // `nextTier` falls back to the last tier once every threshold is
               // met (see `resolvePetition`) — say so instead of leaving the
@@ -105,14 +101,15 @@ export function CounterCard({
           additionalFields={campaign.additionalFields}
           citizen={signing.citizen}
           lang={lang}
-          trigger={
-            <Button variant="primary" size="lg" full className="mt-5">
-              ✍️ Je signe la pétition
-            </Button>
-          }
+          trigger={{
+            variant: 'primary',
+            full: true,
+            className: 'mt-5',
+            children: 'Je signe la pétition',
+          }}
         />
       )}
-      <div className="mt-2.5 text-xs font-semibold text-ink-60">
+      <div className="mt-2.5 text-xs font-semibold text-gray">
         Gratuit · sans pub · email vérifié par lien magique
       </div>
     </Card>

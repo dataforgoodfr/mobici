@@ -1,0 +1,132 @@
+import type { Endpoint, PayloadRequest } from 'payload'
+import { ValidationError } from 'payload'
+
+import { accountSessionCookie, deleteAccountSession, readSessionToken } from '@/lib/auth/session'
+import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/auth/magicLink'
+import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
+import type { Locale } from '@/lib/locale'
+import { readJsonBody, readLang } from '@/lib/request'
+import { getServerURL } from '@/lib/serverURL'
+import type { MagicLink } from '@/payload-types'
+
+/**
+ * THE « anonymous visitor gets a link » path, shared by all three endpoints
+ * that end that way: « Se connecter » (below), « Je signe la pétition »
+ * (`signPetition.ts`) and « J'ai interpellé » (`submitInterpellation.ts`).
+ * Each of them reads the same two fields off the body, rejects the same two
+ * ways, and hands back the same envelope — so the identity-collection rules
+ * live here rather than in three near-copies that can drift apart.
+ *
+ * Returns a ready `Response` for every outcome, error or not: the callers'
+ * remaining job is to decide the intent, which is the only thing that actually
+ * differs between them.
+ *
+ * The email always goes out (via whatever `payload.config.email` adapter is
+ * configured — see `src/lib/email.ts`, which in dev logs the full body, link
+ * included, to the console). Outside production the response ALSO carries the
+ * raw token, so e2e tests can jump straight to the confirm page
+ * without a real inbox; no modal ever reads it, and a human developer copies
+ * the link from the terminal like anyone else.
+ */
+export const issueMagicLink = async (
+  req: PayloadRequest,
+  {
+    body,
+    lang,
+    intent,
+  }: { body: Record<string, unknown>; lang: Locale; intent?: MagicLink['intent'] },
+): Promise<Response> => {
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  // Required even when only signing in: the link may create the account, and
+  // `accounts.pseudo` is the only name a citizen is ever displayed under.
+  const pseudo = typeof body.pseudo === 'string' ? body.pseudo.trim() : ''
+
+  if (!email) {
+    return Response.json({ error: 'Une adresse email est requise.' }, { status: 400 })
+  }
+
+  if (!pseudo) {
+    return Response.json({ error: 'Un pseudo est requis.' }, { status: 400 })
+  }
+
+  // Checked here, not left to the collections: those only run at redemption,
+  // after the email has gone out.
+  if (email.length > MAX_EMAIL_LENGTH) {
+    return Response.json({ error: 'Cette adresse email ne semble pas valide.' }, { status: 400 })
+  }
+
+  if (pseudo.length > MAX_PSEUDO_LENGTH) {
+    return Response.json(
+      { error: `Ton pseudo est trop long (${MAX_PSEUDO_LENGTH} caractères maximum).` },
+      { status: 400 },
+    )
+  }
+
+  let rawToken: string
+  try {
+    rawToken = await sendMagicLink(req, { email, pseudo, lang, intent })
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return Response.json({ error: 'Cette adresse email ne semble pas valide.' }, { status: 400 })
+    }
+    throw error
+  }
+
+  return Response.json({
+    status: 'link-sent',
+    email,
+    ...(process.env.NODE_ENV !== 'production' ? { devToken: rawToken } : {}),
+  })
+}
+
+/** Requests a plain sign-in link — no pending action attached. */
+export const requestMagicLink: Endpoint = {
+  path: '/magic-link',
+  method: 'post',
+  handler: async (req: PayloadRequest) => {
+    const body = await readJsonBody(req)
+    return issueMagicLink(req, { body, lang: readLang(body.lang) })
+  },
+}
+
+/**
+ * Redeems the token POSTed by the confirm page. The destination comes from the
+ * row, never from this request; a failure lands on the home with a
+ * `?magicLink=…` flag, which `MagicLinkNotice` turns into a message.
+ */
+export const confirmMagicLink: Endpoint = {
+  path: '/magic-link/verify',
+  method: 'post',
+  handler: async (req: PayloadRequest) => {
+    // Login CSRF: SameSite=Lax doesn't stop a cross-site form from signing a
+    // visitor into an attacker's account. `Sec-Fetch-Site` also covers www
+    // redirects and `Origin: null`; `Origin` covers older browsers.
+    const sameOrigin =
+      req.headers.get('sec-fetch-site') === 'same-origin' ||
+      req.headers.get('origin') === new URL(getServerURL()).origin
+    if (!sameOrigin) {
+      return new Response('Forbidden', { status: 403 })
+    }
+
+    const form = await req.formData?.().catch(() => null)
+    const token = form?.get('token')
+    const lang = readLang(form?.get('lang'))
+
+    const result = typeof token === 'string' && token ? await consumeMagicLink(req, token) : null
+
+    // The new cookie replaces this browser's previous session: revoke it, or
+    // nobody could sign it out. A failure must not undo a sign-in that worked.
+    const previousToken = result && readSessionToken(req.headers)
+    if (previousToken) {
+      await deleteAccountSession(req.payload, previousToken).catch((err) =>
+        req.payload.logger.error({ err, msg: 'Could not revoke the previous session' }),
+      )
+    }
+
+    const destination = result?.redirectTo ?? (await deadLinkRedirect(req, token, lang))
+
+    const headers = new Headers({ Location: `${getServerURL()}${destination}` })
+    if (result) headers.append('Set-Cookie', accountSessionCookie(result.sessionToken))
+    return new Response(null, { status: 303, headers })
+  },
+}

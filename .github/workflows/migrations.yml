@@ -1,0 +1,62 @@
+name: Migrations
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://mobici:mobici@localhost:5432/mobici
+      PAYLOAD_SECRET: ci-secret-not-for-production
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mobici
+          POSTGRES_PASSWORD: mobici
+          POSTGRES_DB: mobici
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # test:migrations seeds from the base branch
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check for missing migrations
+        run: |
+          pnpm payload migrate:create ci_drift_check --skip-empty
+          if [ -n "$(git status --porcelain src/migrations)" ]; then
+            echo "::error::Schema changed without a migration. Run 'pnpm payload migrate:create <name>' and commit the result."
+            git status --porcelain src/migrations
+            exit 1
+          fi
+
+      # The seed validates `area` against it; not versioned (data/README.md).
+      - uses: actions/cache@v4
+        id: circos
+        with:
+          path: data/out/circos.geojson
+          key: circos-${{ hashFiles('data/build_circos.py') }}
+      - if: steps.circos.outputs.cache-hit != 'true'
+        run: pipx install uv && cd data && uv run build_circos.py
+
+      - run: pnpm test:migrations
+        env:
+          BASE_REF: origin/${{ github.base_ref }}

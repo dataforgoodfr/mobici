@@ -22,7 +22,7 @@ export function InterpellationVisual({
   mine: CitizenSubmissions
 }) {
   return (
-    <div className="relative">
+    <div className="relative min-[860px]:mt-13">
       {campaign.photoUrl ? (
         <Image
           src={campaign.photoUrl}
@@ -30,16 +30,16 @@ export function InterpellationVisual({
           width={800}
           height={600}
           priority
-          className="aspect-[4/3] w-full rounded-[var(--radius)] border-[length:var(--bd-w)] border-ink object-cover"
+          className="aspect-[16/10] w-full rounded-[var(--radius)] border-[length:var(--bd-w)] border-ink object-cover"
         />
       ) : (
-        <ImageSlot label="Photo à venir" ratio="4/3" />
+        <ImageSlot label="Photo à venir" ratio="16/10" />
       )}
-      <Card className="absolute -bottom-5.5 left-4.5 rotate-[-3deg] px-4.5 py-3">
-        <div className="font-display text-[2.1rem] leading-none font-extrabold text-accent">
+      <Card className="absolute -bottom-7 left-4.5 rotate-[-3deg] rounded-[2.5rem] rounded-bl-none px-5 py-4 pr-8">
+        <div className="text-3xl leading-tight font-extrabold text-accent">
           {formatCount(campaign.count, lang)}
         </div>
-        <div className="text-[0.78rem] font-bold text-ink-60">
+        <div className="text-xs font-bold">
           interpellations · {formatCount(campaign.targets.length, lang)} cibles
         </div>
         {/* The citizen's own share of that total. Inside the already-floating

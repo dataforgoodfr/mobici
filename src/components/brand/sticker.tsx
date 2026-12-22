@@ -3,14 +3,14 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const TONES = {
-  yellow: 'bg-accent-2 text-ink',
-  accent: 'bg-accent text-white',
-  ink: 'bg-ink text-paper',
+  accent:
+    'rounded-full border-[length:var(--bd-w)] border-ink bg-accent px-3.5 py-1.5 text-sm tracking-wide uppercase text-white shadow-[var(--shadow-sm)]',
+  plain: 'rounded-[var(--radius)] bg-ink px-5 py-2 text-h4 text-white',
 } as const
 
 export function Sticker({
   children,
-  tone = 'yellow',
+  tone = 'accent',
   rotate = -4,
   className,
 }: {
@@ -22,8 +22,9 @@ export function Sticker({
   return (
     <span
       className={cn(
-        'font-display inline-block rounded-[var(--radius-sm)] border-[length:var(--bd-w)] border-ink px-3.5 py-1.5 text-sm leading-none font-extrabold tracking-[0.02em] whitespace-nowrap uppercase shadow-[var(--shadow-sm)]',
+        'inline-block font-extrabold whitespace-nowrap',
         TONES[tone],
+        'leading-none',
         className,
       )}
       style={{ transform: `rotate(${rotate}deg)` }}

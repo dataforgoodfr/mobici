@@ -31,7 +31,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
   return (
     <main className="mx-auto max-w-[var(--container-max)] px-6 py-[var(--section-y)]">
       <Card className="flex flex-col items-start gap-5 p-8">
-        <Display as="h1" opsz={40} className="text-[2.5rem]">
+        <Display as="h1" className="text-[2.5rem]">
           Tableau de bord
         </Display>
         <p className="font-semibold">Connecté·e en tant que {identity}</p>

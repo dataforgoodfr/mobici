@@ -1,5 +1,5 @@
 {
-  "name": "mobibi",
+  "name": "mobici",
   "version": "1.0.0",
   "description": "Citizen mobilisation platform for nonprofits: interpellations and petitions",
   "license": "GPL-3.0-or-later",
@@ -18,14 +18,17 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=--no-deprecation playwright test --config=playwright.config.ts",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:migrations": "tsx scripts/test-migrations.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1192.0",
     "@base-ui/react": "^1.6.0",
     "@payloadcms/db-postgres": "3.85.2",
     "@payloadcms/email-nodemailer": "^3.85.2",
     "@payloadcms/next": "3.85.2",
     "@payloadcms/richtext-lexical": "3.85.2",
+    "@payloadcms/storage-s3": "3.85.2",
     "@payloadcms/ui": "3.85.2",
     "@tailwindcss/postcss": "^4.3.2",
     "class-variance-authority": "^0.7.1",

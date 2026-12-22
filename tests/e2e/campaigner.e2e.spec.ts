@@ -44,7 +44,7 @@ test.describe('Campaigner dashboard', () => {
       where: { email: { equals: campaignerEmail } },
     })
     await payload.delete({ collection: 'admins', where: { email: { equals: admin.email } } })
-    await payload.delete({ collection: 'citizens', where: { email: { equals: citizenEmail } } })
+    await payload.delete({ collection: 'accounts', where: { email: { equals: citizenEmail } } })
     await payload.delete({ collection: 'magic-links', where: { email: { equals: citizenEmail } } })
   })
 
@@ -111,7 +111,7 @@ test.describe('Campaigner dashboard', () => {
     // is signed in, /admin/login sees a user and bounces to /admin/unauthorized.
     await login({ page, serverURL: baseURL, user: admin })
 
-    const requested = await page.request.post('/api/citizens/magic-link', {
+    const requested = await page.request.post('/api/accounts/magic-link', {
       data: { email: citizenEmail, pseudo: citizenPseudo, lang: 'fr' },
     })
     const { devToken } = await requested.json()

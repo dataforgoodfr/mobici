@@ -1,6 +1,7 @@
-import type { Payload, PayloadRequest } from 'payload'
+import { ValidationError, type Payload, type PayloadRequest } from 'payload'
 
-import type { Citizen } from '@/payload-types'
+import { readAnswers, type Answer } from '@/lib/answers'
+import type { Account } from '@/payload-types'
 
 export type RecentSignature = { pseudo: string; city?: string; createdAt: string }
 
@@ -16,7 +17,7 @@ export type RecentSignature = { pseudo: string; city?: string; createdAt: string
 export type PendingSignature = {
   petitionId: number
   city?: string
-  responses?: { label: string; value?: string }[]
+  responses?: Answer[]
 }
 
 /**
@@ -45,10 +46,10 @@ export const listRecentSignatures = async (
   })
 
   return docs.map((signature) => {
-    const citizen = signature.citizen as Citizen | number
+    const citizen = signature.citizen as Account | number
 
     return {
-      // `depth: 1` above always populates the relation, and `citizens.pseudo`
+      // `depth: 1` above always populates the relation, and `accounts.pseudo`
       // is required — the empty string is unreachable, not a fallback name.
       pseudo: typeof citizen === 'object' ? citizen.pseudo : '',
       city: signature.city ?? undefined,
@@ -70,30 +71,21 @@ export const readPendingSignature = (value: unknown): PendingSignature | null =>
   const petitionId = Number(record.petitionId)
   if (!Number.isFinite(petitionId)) return null
 
-  const responses = Array.isArray(record.responses)
-    ? record.responses.flatMap((entry) => {
-        if (!entry || typeof entry !== 'object') return []
-        const { label, value: answer } = entry as Record<string, unknown>
-        if (typeof label !== 'string') return []
-        return [{ label, value: typeof answer === 'string' ? answer : undefined }]
-      })
-    : undefined
-
   return {
     petitionId,
     city: typeof record.city === 'string' ? record.city : undefined,
-    responses,
+    responses: readAnswers(record.responses),
   }
 }
 
 /**
  * The signature write path, shared by the direct write (`endpoints/signPetition.ts`,
  * for a citizen who already has a session) and by magic-link redemption
- * (`lib/magicLink.ts`, for one who didn't). A plain Local API create: the
+ * (`lib/auth/magicLink.ts`, for one who didn't). A plain Local API create: the
  * one-signature-per-citizen rule (`collections/PetitionSignatures.ts`) and the
- * counter bump (`hooks/counters.ts`) are collection hooks, so both paths get
- * them for free — and a duplicate throws a `ValidationError` here, which each
- * caller handles in its own way.
+ * counter bump (`hooks/counters.ts`) live on the collection, so both paths get
+ * them for free — and a duplicate throws a `ValidationError` here, which both
+ * paths handle through `createSignatureOnce`.
  */
 export const createSignature = async (
   req: PayloadRequest,
@@ -110,6 +102,26 @@ export const createSignature = async (
     },
     req,
   })
+}
+
+/**
+ * `createSignature`, where having already signed is not an error: returns `false`.
+ * Asks the database rather than reading the error's `path`, which depends on
+ * Postgres' language when the unique index is what refused.
+ */
+export const createSignatureOnce = async (
+  req: PayloadRequest,
+  citizenId: number,
+  pending: PendingSignature,
+): Promise<boolean> => {
+  try {
+    await createSignature(req, citizenId, pending)
+    return true
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    if (!(await hasSigned(req.payload, pending.petitionId, citizenId))) throw error
+    return false
+  }
 }
 
 /** Powers the « Tu as signé ✓ » state on the petition page. */

@@ -64,7 +64,6 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     admins: AdminAuthOperations;
-    citizens: CitizenAuthOperations;
   };
   blocks: {};
   collections: {
@@ -76,7 +75,8 @@ export interface Config {
     'campaign-targets': CampaignTarget;
     'interpellation-submissions': InterpellationSubmission;
     'petition-signatures': PetitionSignature;
-    citizens: Citizen;
+    accounts: Account;
+    'account-sessions': AccountSession;
     'magic-links': MagicLink;
     campaigners: Campaigner;
     'campaigner-sessions': CampaignerSession;
@@ -106,7 +106,8 @@ export interface Config {
     'campaign-targets': CampaignTargetsSelect<false> | CampaignTargetsSelect<true>;
     'interpellation-submissions': InterpellationSubmissionsSelect<false> | InterpellationSubmissionsSelect<true>;
     'petition-signatures': PetitionSignaturesSelect<false> | PetitionSignaturesSelect<true>;
-    citizens: CitizensSelect<false> | CitizensSelect<true>;
+    accounts: AccountsSelect<false> | AccountsSelect<true>;
+    'account-sessions': AccountSessionsSelect<false> | AccountSessionsSelect<true>;
     'magic-links': MagicLinksSelect<false> | MagicLinksSelect<true>;
     campaigners: CampaignersSelect<false> | CampaignersSelect<true>;
     'campaigner-sessions': CampaignerSessionsSelect<false> | CampaignerSessionsSelect<true>;
@@ -125,31 +126,13 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: Admin | Citizen;
+  user: Admin;
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
 }
 export interface AdminAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
-}
-export interface CitizenAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -227,7 +210,7 @@ export interface Organization {
    */
   shortName?: string | null;
   /**
-   * Brand colour, hex (e.g. #0f7a5a).
+   * Main colour of the organization's pages, hex (e.g. #0f7a5a). Light colours are refused. Empty: mobici's colours.
    */
   color?: string | null;
   logo?: (number | null) | Media;
@@ -367,6 +350,10 @@ export interface CampaignTarget {
    */
   district?: string | null;
   /**
+   * Area this person represents, « <country>-<level>:<code> », e.g. « fr-circo:38-01 ». Drives the « Autour de moi » filter.
+   */
+  area?: string | null;
+  /**
    * Extra filters beyond group and district.
    */
   tags?: string[] | null;
@@ -481,7 +468,7 @@ export interface Petition {
  */
 export interface PetitionSignature {
   id: number;
-  citizen: number | Citizen;
+  citizen: number | Account;
   petition: number | Petition;
   /**
    * Optional, shown on the public signature list. Asked on the signing form.
@@ -499,10 +486,11 @@ export interface PetitionSignature {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "citizens".
+ * via the `definition` "accounts".
  */
-export interface Citizen {
+export interface Account {
   id: number;
+  email: string;
   /**
    * Display name. Publicly visible.
    */
@@ -513,22 +501,6 @@ export interface Citizen {
   emailVerified?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'citizens';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -536,7 +508,7 @@ export interface Citizen {
  */
 export interface InterpellationSubmission {
   id: number;
-  citizen: number | Citizen;
+  citizen: number | Account;
   target: number | CampaignTarget;
   campaign: number | Interpellation;
   /**
@@ -551,6 +523,19 @@ export interface InterpellationSubmission {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-sessions".
+ */
+export interface AccountSession {
+  id: number;
+  account: number | Account;
+  tokenHash: string;
+  method: 'magic-link';
+  expiresAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -684,8 +669,12 @@ export interface PayloadLockedDocument {
         value: number | PetitionSignature;
       } | null)
     | ({
-        relationTo: 'citizens';
-        value: number | Citizen;
+        relationTo: 'accounts';
+        value: number | Account;
+      } | null)
+    | ({
+        relationTo: 'account-sessions';
+        value: number | AccountSession;
       } | null)
     | ({
         relationTo: 'magic-links';
@@ -700,15 +689,10 @@ export interface PayloadLockedDocument {
         value: number | CampaignerSession;
       } | null);
   globalSlug?: string | null;
-  user:
-    | {
-        relationTo: 'admins';
-        value: number | Admin;
-      }
-    | {
-        relationTo: 'citizens';
-        value: number | Citizen;
-      };
+  user: {
+    relationTo: 'admins';
+    value: number | Admin;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -718,15 +702,10 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user:
-    | {
-        relationTo: 'admins';
-        value: number | Admin;
-      }
-    | {
-        relationTo: 'citizens';
-        value: number | Citizen;
-      };
+  user: {
+    relationTo: 'admins';
+    value: number | Admin;
+  };
   key?: string | null;
   value?:
     | {
@@ -888,6 +867,7 @@ export interface CampaignTargetsSelect<T extends boolean = true> {
   role?: T;
   politicalGroup?: T;
   district?: T;
+  area?: T;
   tags?: T;
   externalRef?: T;
   channels?:
@@ -948,27 +928,26 @@ export interface PetitionSignaturesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "citizens_select".
+ * via the `definition` "accounts_select".
  */
-export interface CitizensSelect<T extends boolean = true> {
+export interface AccountsSelect<T extends boolean = true> {
+  email?: T;
   pseudo?: T;
   emailVerified?: T;
   updatedAt?: T;
   createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-sessions_select".
+ */
+export interface AccountSessionsSelect<T extends boolean = true> {
+  account?: T;
+  tokenHash?: T;
+  method?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

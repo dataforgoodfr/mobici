@@ -8,7 +8,7 @@ import { InterpellationBody } from '@/components/interpellation/interpellation-b
 import { PetitionBody } from '@/components/petition/petition-body'
 import type { SigningState } from '@/components/petition/sign-modal'
 import { getCampaign } from '@/lib/campaigns'
-import { getCitizen, toCitizenIdentity, type CitizenIdentity } from '@/lib/citizenSession'
+import { getAccount, toAccountIdentity, type AccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import { hasSigned } from '@/lib/signatures'
 import { EMPTY_SUBMISSIONS, getCitizenSubmissions } from '@/lib/submissions'
@@ -37,14 +37,14 @@ export default async function CampaignPage({
   if (!campaign) notFound()
 
   const payload = await getPayload({ config })
-  const citizen = await getCitizen(payload, await headers())
-  const identity: CitizenIdentity | null = citizen ? toCitizenIdentity(citizen) : null
+  const account = await getAccount(payload, await headers())
+  const identity: AccountIdentity | null = account ? toAccountIdentity(account) : null
 
   const signing: SigningState = {
     citizen: identity,
     hasSigned:
-      campaign.type === 'petition' && citizen
-        ? await hasSigned(payload, campaign.id, citizen.id)
+      campaign.type === 'petition' && account
+        ? await hasSigned(payload, campaign.id, account.id)
         : false,
   }
 
@@ -53,12 +53,12 @@ export default async function CampaignPage({
   // Unlike the petition's yes/no, this one is per target and can be > 1 —
   // repeat submissions are legal by design.
   const mine =
-    campaign.type === 'interpellation' && citizen
-      ? await getCitizenSubmissions(payload, campaign.id, citizen.id)
+    campaign.type === 'interpellation' && account
+      ? await getCitizenSubmissions(payload, campaign.id, account.id)
       : EMPTY_SUBMISSIONS
 
   return (
-    <div>
+    <div data-type={campaign.type}>
       <CampaignHeader campaign={campaign} lang={lang} signing={signing} mine={mine} />
 
       {campaign.type === 'interpellation' && (

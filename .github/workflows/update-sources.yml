@@ -1,0 +1,53 @@
+# Met à jour les onglets sources du Sheet modèle d'import (voir data/IMPORT_SPEC.md).
+# Chaque source télécharge ses élu·es en CSV, puis remplace son onglet. Les autres onglets,
+# dont `Import`, ne sont jamais touchés.
+name: Mise à jour des sources d'élu·es
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # chaque lundi, 5h UTC
+  workflow_dispatch:
+
+# Deux exécutions simultanées écriraient le même onglet en même temps.
+concurrency:
+  group: update-sources
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Sheet « Modèle d'import de mobilisation d'élu.e.s ». Pas un secret : le lien est public.
+  SHEET_ID: 1DUUBMORZ7fm0k-jshbhVAmOvFee1dLQUWx_GsYO4imU
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    strategy:
+      # Une source en panne (API indisponible…) ne bloque pas la mise à jour des autres.
+      fail-fast: false
+      matrix:
+        # Ajouter une source : une entrée ici, plus data/download_<source>.py qui écrit out/<source>.csv.
+        include:
+          - source: deputes
+            tab: Députés
+    name: ${{ matrix.tab }}
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Télécharger
+        run: uv run download_${{ matrix.source }}.py
+
+      - name: Envoyer vers l'onglet ${{ matrix.tab }}
+        env:
+          # Clé JSON du compte de service, partagé en Éditeur sur le Sheet.
+          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+        run: >
+          uv run csv_to_google_sheet.py
+          --csv out/${{ matrix.source }}.csv
+          --sheet "$SHEET_ID"
+          --tab "${{ matrix.tab }}"

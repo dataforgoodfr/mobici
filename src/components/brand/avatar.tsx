@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar as AvatarRoot, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
 const initialsFrom = (name: string): string =>
@@ -19,18 +19,16 @@ const initialsFrom = (name: string): string =>
  *
  * Named `InitialsAvatar`, not `Avatar`, to stay distinct from the shadcn
  * primitive it wraps (`@/components/ui/avatar`) — this one is generic enough
- * to cover citizens and targets later, not just organizations.
+ * to cover citizens too, not just organizations.
  */
 export function InitialsAvatar({
   name,
-  src,
   size = 40,
   ring = 'var(--accent)',
   filled,
   className,
 }: {
   name: string
-  src?: string | null
   size?: number
   ring?: string
   filled?: boolean
@@ -41,7 +39,6 @@ export function InitialsAvatar({
       className={cn('size-(--avatar-size)', className)}
       style={{ '--avatar-size': `${size}px`, '--avatar-ring': ring } as CSSProperties}
     >
-      {src && <AvatarImage src={src} alt="" />}
       <AvatarFallback
         className={cn(filled && 'text-white')}
         style={{

@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Format, lint & types
+    runs-on: ubuntu-latest
+    env:
+      PAYLOAD_SECRET: ci-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --check .
+      - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
+      - name: Check that the generated types are up to date
+        run: pnpm generate:types && git diff --exit-code src/payload-types.ts
+
+  test:
+    name: Integration & e2e tests
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://mobici:mobici@localhost:5432/mobici
+      DATABASE_URL_TEST: postgresql://mobici:mobici@localhost:5432/mobici
+      PAYLOAD_SECRET: ci-secret-not-for-production
+      PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mobici
+          POSTGRES_PASSWORD: mobici
+          POSTGRES_DB: mobici
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      # Read by the area tests and the app; not versioned (data/README.md).
+      - uses: actions/cache@v4
+        id: circos
+        with:
+          path: data/out/circos.geojson
+          key: circos-${{ hashFiles('data/build_circos.py') }}
+      - if: steps.circos.outputs.cache-hit != 'true'
+        run: pipx install uv && cd data && uv run build_circos.py
+
+      - run: pnpm test:int
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    env:
+      PAYLOAD_SECRET: ci-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build

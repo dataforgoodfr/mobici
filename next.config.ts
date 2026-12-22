@@ -14,7 +14,11 @@ const nextConfig: NextConfig = {
   // sharp's runtime dlopen of the libvips .so, so it gets pruned from the
   // standalone build and sharp crashes on first use. Force-include it.
   outputFileTracingIncludes: {
-    '/**': ['./node_modules/.pnpm/@img+sharp-libvips-*/**/*'],
+    '/**': [
+      './node_modules/.pnpm/@img+sharp-libvips-*/**/*',
+      // read at runtime by `src/lib/areas.ts`, so the tracer cannot see it.
+      './data/out/circos.geojson',
+    ],
   },
   images: {
     localPatterns: [

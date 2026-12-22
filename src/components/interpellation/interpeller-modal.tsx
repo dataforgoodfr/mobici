@@ -18,7 +18,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { ChannelType } from '@/fields/channels'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
+import { MAX_ANSWER_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 import type { ResolvedChannel, ResolvedTarget } from '@/lib/resolveTarget'
 
@@ -98,7 +99,7 @@ function BackLink({ onClick, children }: { onClick: () => void; children: string
     <button
       type="button"
       onClick={onClick}
-      className="cursor-pointer self-start text-[0.85rem] font-bold text-ink-60 hover:text-ink"
+      className="cursor-pointer self-start text-[0.85rem] font-bold text-gray hover:text-ink"
     >
       {children}
     </button>
@@ -127,7 +128,7 @@ export function InterpellerModal({
   trigger,
 }: {
   target: ResolvedTarget
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   trigger: ReactElement
 }) {
@@ -221,7 +222,7 @@ export function InterpellerModal({
 
         {step === 'channel' && (
           <DialogBody className="flex flex-col gap-3">
-            <p className="m-0 text-[0.95rem] font-medium text-ink-60">
+            <p className="m-0 text-[0.95rem] font-medium text-gray">
               Choisis le canal qui te va. On te prépare le message, tu n&apos;as plus qu&apos;à
               l&apos;envoyer.
             </p>
@@ -242,11 +243,11 @@ export function InterpellerModal({
                   <span className="block text-base font-extrabold">
                     {channelLabel(option.type)}
                   </span>
-                  <span className="block text-[0.82rem] font-semibold text-ink-60">
+                  <span className="block text-[0.82rem] font-semibold text-gray">
                     {option.value}
                   </span>
                 </span>
-                <span className="font-display text-xl text-accent">→</span>
+                <span className="text-xl text-accent">→</span>
               </button>
             ))}
           </DialogBody>
@@ -257,7 +258,7 @@ export function InterpellerModal({
             {target.channels.length > 1 && (
               <BackLink onClick={() => setStep('channel')}>← Changer de canal</BackLink>
             )}
-            {copy.hint && <p className="m-0 text-[0.95rem] font-medium text-ink-60">{copy.hint}</p>}
+            {copy.hint && <p className="m-0 text-[0.95rem] font-medium text-gray">{copy.hint}</p>}
             <CopyField label={copy.valueLabel} value={channel.value} />
             {channel.type === 'email' && channel.subject && (
               <CopyField label="Objet" value={channel.subject} />
@@ -315,6 +316,7 @@ export function InterpellerModal({
                     hint="(affiché publiquement)"
                     type="text"
                     required
+                    maxLength={MAX_PSEUDO_LENGTH}
                     value={pseudo}
                     onChange={(event) => setPseudo(event.target.value)}
                     placeholder="Comment t'appeler"
@@ -327,6 +329,7 @@ export function InterpellerModal({
                   key={field.index}
                   label={field.label}
                   hint="(optionnel)"
+                  maxLength={MAX_ANSWER_LENGTH}
                   value={answers[field.index] ?? ''}
                   onChange={(event) =>
                     setAnswers((current) => ({ ...current, [field.index]: event.target.value }))
@@ -349,7 +352,7 @@ export function InterpellerModal({
                   : '✊ Valider — recevoir mon lien'}
               </Button>
               {!citizen && (
-                <p className="m-0 text-[0.78rem] leading-normal font-medium text-ink-60">
+                <p className="m-0 text-[0.78rem] leading-normal font-medium text-gray">
                   On t&apos;enverra un lien pour confirmer ton email — ton interpellation ne compte
                   qu&apos;une fois le lien cliqué.
                   <br />
@@ -364,7 +367,7 @@ export function InterpellerModal({
         {step === 'sent' && (
           <DialogBody className="text-center">
             <div className="text-4xl">✉️</div>
-            <p className="mx-auto mt-3 mb-0 max-w-80 text-[0.95rem] font-medium text-ink-60">
+            <p className="mx-auto mt-3 mb-0 max-w-80 text-[0.95rem] font-medium text-gray">
               Clique sur le lien envoyé à <b className="text-ink">{email}</b> pour valider ton
               interpellation auprès de <b className="text-ink">{target.fullName}</b> — il est
               valable 30 minutes.
@@ -377,7 +380,7 @@ export function InterpellerModal({
             <Sticker tone="accent" rotate={-4}>
               +1 interpellation
             </Sticker>
-            <p className="mx-auto mt-4 mb-0 max-w-96 text-[0.95rem] font-medium text-ink-60">
+            <p className="mx-auto mt-4 mb-0 max-w-96 text-[0.95rem] font-medium text-gray">
               Tu viens d&apos;interpeller <b className="text-ink">{target.fullName}</b>. Chaque
               message pèse — et il en reste à contacter.
             </p>

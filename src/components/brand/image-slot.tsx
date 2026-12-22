@@ -18,7 +18,7 @@ export function ImageSlot({
       )}
       style={{ aspectRatio: ratio }}
     >
-      <span className="rounded-md border border-dashed border-ink-12 bg-card px-2.5 py-1 font-mono text-xs tracking-[0.04em] text-ink-60">
+      <span className="rounded-md border border-dashed border-ink-12 bg-card px-2.5 py-1 font-mono text-xs tracking-[0.04em] text-gray">
         {label}
       </span>
     </div>

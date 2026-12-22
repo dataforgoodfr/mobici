@@ -12,19 +12,29 @@ const CAUSES = [
   'Justice sociale',
 ]
 
+const DOTS = [
+  'bg-yellow',
+  'bg-green',
+  'bg-pink',
+  'bg-lavender',
+  'bg-green',
+  'bg-orange',
+  'bg-violet',
+]
+
 export function Marquee() {
   const row = [...CAUSES, ...CAUSES]
 
   return (
-    <div className="mt-10 overflow-hidden border-y-[length:var(--bd-w)] border-ink bg-accent-2">
-      <div className="marquee-track flex gap-0 py-3 whitespace-nowrap">
+    <div className="overflow-hidden border-y-4 border-ink">
+      <div className="marquee-track flex gap-0 py-5.5 whitespace-nowrap">
         {row.map((word, i) => (
           <span
             key={i}
-            className="font-display inline-flex items-center gap-5.5 px-5.5 text-xl font-extrabold tracking-[0.02em] text-ink uppercase"
+            className="inline-flex items-center gap-5.5 px-5.5 text-h4 font-extrabold text-ink uppercase"
           >
             {word}
-            <span aria-hidden className="size-2.5 rounded-full bg-accent" />
+            <span aria-hidden className={`size-2.5 rounded-full ${DOTS[i % DOTS.length]}`} />
           </span>
         ))}
       </div>

@@ -17,11 +17,18 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile
 
+# data/out/circos.geojson is not versioned. Debian: geopandas has no Alpine wheels.
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS circos
+WORKDIR /data
+COPY data/build_circos.py ./
+RUN uv run build_circos.py
+
 # Rebuild the source code only when needed
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+COPY --from=circos /data/out/circos.geojson ./data/out/circos.geojson
 
 # Next.js collects completely anonymous telemetry data about general usage.
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -49,7 +56,8 @@ RUN chown nextjs:nodejs .next
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-USER nextjs
+# Numeric, not `nextjs`: Kubernetes' runAsNonRoot can only check a UID.
+USER 1001
 
 EXPOSE 3000
 ENV PORT=3000

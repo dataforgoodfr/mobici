@@ -17,6 +17,16 @@ type OrganizationDoc = Pick<
   'name' | 'slug' | 'shortName' | 'color' | 'logo' | 'description'
 >
 
+/** What `mapOrganization()` reads — and so not the join fields, every campaign the org runs. */
+export const ORGANIZATION_SELECT = {
+  name: true,
+  slug: true,
+  shortName: true,
+  color: true,
+  logo: true,
+  description: true,
+} as const
+
 /**
  * Shared by `getOrganization()` below and `campaigns.ts`'s `resolveOrganization()`
  * — the one place an `organizations` document (however it was fetched, full
@@ -53,7 +63,7 @@ export const getOrganization = async (
   const { docs } = await payload.find({
     collection: 'organizations',
     where: { slug: { equals: slug } },
-    select: { name: true, slug: true, shortName: true, color: true, logo: true, description: true },
+    select: ORGANIZATION_SELECT,
     depth: 1,
     limit: 1,
     locale,

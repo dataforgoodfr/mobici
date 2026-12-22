@@ -1,9 +1,7 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
-import { InitialsAvatar } from '@/components/brand/avatar'
 import { Card } from '@/components/brand/card'
-import { ImageSlot } from '@/components/brand/image-slot'
+import { OrganizationMark } from '@/components/brand/organization-mark'
 import { Sticker } from '@/components/brand/sticker'
 import { StatusBadge } from '@/components/brand/status-badge'
 import { Button } from '@/components/ui/button'
@@ -17,73 +15,38 @@ export function CampaignCard({ campaign, lang }: { campaign: CampaignSummary; la
 
   return (
     <Link href={campaignPath(lang, campaign.organization.slug, campaign.slug)} className="block">
-      <Card hover className="flex h-full flex-col overflow-hidden">
-        <div className="relative">
-          {campaign.photoUrl ? (
-            <Image
-              src={campaign.photoUrl}
-              alt=""
-              width={800}
-              height={400}
-              className="aspect-[16/8] w-full border-0 border-b-[length:var(--bd-w)] border-ink object-cover"
-            />
-          ) : (
-            <ImageSlot
-              label="Photo à venir"
-              ratio="16/8"
-              className="rounded-none border-0 border-b-[length:var(--bd-w)] border-ink"
-            />
-          )}
-          <div className="absolute top-3.5 left-3.5">
-            <Sticker tone={isPetition ? 'accent' : 'yellow'} rotate={-3}>
-              {isPetition ? 'Pétition' : 'Interpellation'}
-            </Sticker>
-          </div>
-        </div>
-        <div className="flex flex-1 flex-col gap-3 p-[var(--pad)]">
-          <div className="flex items-center gap-2.5">
-            <InitialsAvatar
-              name={campaign.organization.name}
-              src={campaign.organization.logoUrl}
-              size={26}
-              ring={campaign.organization.color ?? 'var(--accent)'}
-              filled
-            />
-            <span className="text-[0.8rem] font-bold text-ink-60">
-              {campaign.organization.name}
-            </span>
-            <div className="flex-1" />
+      <Card hover data-type={campaign.type} className="flex h-full flex-col">
+        <div className="flex flex-1 flex-col gap-1.5 p-[var(--pad)] pt-3">
+          <Sticker rotate={-3} className="-ml-1.5 self-start">
+            {isPetition ? 'Pétition' : 'Interpellation'}
+          </Sticker>
+          <div className="mt-3 flex min-h-12.5 items-center justify-between gap-2.5">
+            <OrganizationMark organization={campaign.organization} className="h-8 max-w-40" />
             <StatusBadge status={campaign.status} />
           </div>
-          <h3 className="font-display text-2xl leading-[1.08] font-extrabold text-ink uppercase [text-wrap:pretty]">
+          <h3 className="text-h4 font-extrabold text-ink uppercase [text-wrap:pretty]">
             {campaign.title}
           </h3>
-          {campaign.tagline && (
-            <p className="m-0 flex-1 text-[0.9rem] leading-normal text-ink-60">
-              {campaign.tagline}
-            </p>
-          )}
+          {campaign.tagline && <p className="m-0 flex-1 text-sm text-gray">{campaign.tagline}</p>}
           <div className="mt-1 flex items-end justify-between gap-3">
             <div>
-              <div className="font-display text-3xl leading-none font-extrabold text-accent">
+              <div className="text-3xl leading-none font-extrabold text-accent">
                 {formatCount(campaign.count, lang)}
               </div>
-              <div className="text-[0.78rem] font-bold text-ink-60">
+              <div className="text-xs leading-normal font-bold">
                 {isPetition ? 'signatures' : 'interpellations'}
               </div>
             </div>
-            <Button variant={isPetition ? 'primary' : 'dark'} size="sm">
-              {isPetition ? 'Signer' : 'Interpeller'} →
-            </Button>
+            <Button size="sm">{isPetition ? 'Signer' : 'Interpeller'} →</Button>
           </div>
           {isPetition && campaign.nextTier && (
-            <div className="mt-0.5">
+            <div className="mt-1.5">
               <Progress value={Math.min(100, (campaign.count / campaign.nextTier.threshold) * 100)}>
-                <ProgressTrack className="h-2.5">
+                <ProgressTrack>
                   <ProgressIndicator />
                 </ProgressTrack>
               </Progress>
-              <div className="mt-1.5 text-xs font-bold text-ink-60">
+              <div className="mt-1 text-xs font-bold">
                 Prochain palier : {formatCount(campaign.nextTier.threshold, lang)} —{' '}
                 {campaign.nextTier.label}
               </div>

@@ -35,6 +35,7 @@ export type ResolvedTarget = {
   role: string
   politicalGroup?: string
   district?: string
+  area?: string
   tags: string[]
   submissionCount: number
   channels: ResolvedChannel[]
@@ -97,6 +98,7 @@ export const resolveTarget = (
     role: target.role ?? '',
     politicalGroup: target.politicalGroup ?? undefined,
     district: target.district ?? undefined,
+    area: target.area ?? undefined,
     tags: (target.tags ?? []).filter((tag): tag is string => Boolean(tag)),
     submissionCount: target.submissionCount ?? 0,
     channels,

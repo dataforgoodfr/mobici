@@ -4,7 +4,7 @@ import { RichText } from '@/components/brand/rich-text'
 import { Timeline } from '@/components/interpellation/timeline'
 import { TargetList } from '@/components/interpellation/target-list'
 import type { CampaignDetail } from '@/lib/campaigns'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import type { CitizenSubmissions } from '@/lib/submissions'
 
@@ -20,7 +20,7 @@ export function InterpellationBody({
   mine,
 }: {
   campaign: Extract<CampaignDetail, { type: 'interpellation' }>
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
 }) {
@@ -31,16 +31,16 @@ export function InterpellationBody({
       {(campaign.context || campaign.demand) && (
         <section className="mx-auto grid max-w-[var(--container-max)] gap-[var(--gap)] px-6 pt-6.5 sm:grid-cols-2">
           <Card className="p-[var(--pad)]">
-            <Display as="h3" opsz={24} className="mb-2.5 text-2xl">
+            <Display as="h3" className="mb-2.5 text-2xl">
               Le contexte
             </Display>
-            <RichText data={campaign.context} className="text-[0.97rem] text-ink-60" />
+            <RichText data={campaign.context} className="text-gray" />
           </Card>
-          <Card className="border-ink bg-ink p-[var(--pad)] text-paper">
-            <Display as="h3" opsz={24} className="mb-2.5 text-2xl text-accent-2">
+          <Card className="self-start bg-soft p-[var(--pad)]">
+            <Display as="h3" className="mb-2.5 text-2xl">
               Ce qu&apos;on demande
             </Display>
-            <RichText data={campaign.demand} className="text-[0.97rem] opacity-92" />
+            <RichText data={campaign.demand} />
           </Card>
         </section>
       )}

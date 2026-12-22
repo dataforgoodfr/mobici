@@ -16,7 +16,7 @@ export const getDrizzleDb = (payload: Payload): DrizzleLike =>
  * write commits or rolls back together with the rest of the request. Falls
  * back to the pooled handle when the operation runs outside a transaction.
  *
- * Shared by `lib/counters.ts` (counter increments) and `lib/magicLink.ts`
+ * Shared by `lib/counters.ts` (counter increments) and `lib/auth/magicLink.ts`
  * (the atomic single-use claim on a magic link) — both need raw SQL for the
  * same reason: a read-modify-write loses updates under concurrency.
  */

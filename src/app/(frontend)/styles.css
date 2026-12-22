@@ -2,22 +2,26 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/*
- * Design tokens — palette "Manif", skin "Affiche" (see design_handoff_mobibi).
- * Single committed look: no dark-mode block, this design does not have one.
- */
+/* The palette is the brand chart, colour for colour. Components use the roles below it. */
 :root {
-  --font-mono: 'Roboto Mono', monospace;
-
-  --paper: #f7f3ea;
-  --card: #ffffff;
-  --ink: #1c2a52;
-  --accent: #e8542b;
-  --accent-2: #f4c542;
-  --soft: #fbe6d6;
-  --ink-60: #1c2a5299;
-  --ink-12: #1c2a521f;
+  --violet: #7642df;
+  --orange: #fc3c1d;
+  --green: #33a66e;
+  --pink: #fb82df;
+  --yellow: #fccc1d;
+  --lavender: #7c9dfd;
+  --beige: #fcfbf4;
+  --beige-dark: #edeadd;
+  --gray: #666666;
+  --black: #000000;
+  --white: #ffffff;
   --ok: #1fbf6b;
+
+  --paper: var(--beige);
+  --card: var(--white);
+  --ink: var(--black);
+  --ink-12: #0000001f;
+  --soft: var(--beige-dark);
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -25,36 +29,46 @@
   --popover: var(--card);
   --popover-foreground: var(--ink);
   --primary: var(--accent);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--white);
   --secondary: var(--soft);
   --secondary-foreground: var(--ink);
   --muted: var(--soft);
-  --muted-foreground: var(--ink-60);
+  --muted-foreground: var(--gray);
   --accent-foreground: var(--ink);
   --destructive: #c8372c;
   --border: var(--ink);
   --input: var(--ink);
   --ring: var(--accent);
-  --chart-1: var(--accent);
-  --chart-2: var(--ink);
-  --chart-3: var(--accent-2);
-  --chart-4: var(--ok);
-  --chart-5: var(--soft);
 
   --radius: 14px;
   --radius-sm: 8px;
   --radius-lg: 22px;
 
-  --bd-w: 2.5px;
-  --bd: var(--bd-w) solid var(--ink);
+  --bd-w: 2px;
   --shadow: 5px 5px 0 0 var(--ink);
   --shadow-sm: 3px 3px 0 0 var(--ink);
-  --shadow-accent: 5px 5px 0 0 var(--accent);
 
   --pad: 20px;
   --gap: 18px;
   --section-y: 72px;
   --container-max: 1180px;
+  /* Shared by a petition's header and body, so their columns line up. */
+  --petition-columns: 7fr 5fr;
+}
+
+/*
+ * The accent: violet, or orange inside `data-type="petition"`. An organization's
+ * pages override both with `--org-accent` ([organization]/layout.tsx).
+ */
+:root {
+  --accent: var(--org-accent, var(--violet));
+}
+[data-type='petition'] {
+  --accent: var(--org-accent, var(--orange));
+}
+:root,
+[data-type='petition'] {
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, white);
 }
 
 * {
@@ -71,16 +85,9 @@ body {
 }
 
 body {
-  font-family: var(--font-body, var(--font-sans));
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-  display: block;
 }
 
 a {
@@ -98,7 +105,7 @@ svg {
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--ink-60);
+  color: var(--gray);
   opacity: 0.7;
 }
 
@@ -133,22 +140,35 @@ textarea::placeholder {
 }
 
 @theme inline {
-  --font-display: var(--display-font-family);
-  --font-sans: var(--font-body);
+  --font-sans: var(--font-sora);
+
+  /* Type scale of the brand chart; h1 and h2 shrink on small screens. Its « body M » and
+     « body S » are `text-base` and `text-sm`. New names must be added to `cn()` too. */
+  --text-h1: clamp(2.125rem, 5vw, 3.5rem);
+  --text-h1--line-height: 1;
+  --text-h2: clamp(1.875rem, 4.5vw, 3rem);
+  --text-h2--line-height: 1.25;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.5;
+  --text-h4: 1.125rem;
+  --text-h4--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+
+  --color-violet: var(--violet);
+  --color-orange: var(--orange);
+  --color-green: var(--green);
+  --color-pink: var(--pink);
+  --color-yellow: var(--yellow);
+  --color-lavender: var(--lavender);
+  --color-gray: var(--gray);
+  --color-ok: var(--ok);
   --color-paper: var(--paper);
   --color-card: var(--card);
   --color-ink: var(--ink);
-  --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-soft: var(--soft);
-  --color-ink-60: var(--ink-60);
   --color-ink-12: var(--ink-12);
-  --color-ok: var(--ok);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-soft: var(--soft);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

@@ -45,7 +45,7 @@ export function CopyField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[0.72rem] font-extrabold tracking-[0.05em] text-ink-60 uppercase">
+        <span className="text-[0.72rem] font-extrabold tracking-[0.05em] text-gray uppercase">
           {label}
         </span>
         <button

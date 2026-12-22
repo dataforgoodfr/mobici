@@ -5,3 +5,4 @@ src/payload-types.ts
 src/payload-generated-schema.ts
 importMap.js
 src/migrations/
+data/

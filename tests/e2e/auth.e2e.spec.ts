@@ -6,15 +6,16 @@ import config from '../../src/payload.config'
 /** Unique per run so repeated e2e runs never collide. */
 const run = Date.now()
 const email = `e2e-auth-${run}@example.com`
-// `citizens.pseudo` is required, so this is the only name the nav ever shows —
-// no email-derived fallback any more.
+// `accounts.pseudo` is required, so this is the only name the nav ever shows.
 const displayName = `Sacha ${run}`
+const twiceEmail = `e2e-auth-${run}-twice@example.com`
 
 test.describe('Citizen auth', () => {
   test.afterAll(async () => {
     const payload = await getPayload({ config })
-    await payload.delete({ collection: 'citizens', where: { email: { equals: email } } })
-    await payload.delete({ collection: 'magic-links', where: { email: { equals: email } } })
+    const where = { email: { in: [email, twiceEmail] } }
+    await payload.delete({ collection: 'accounts', where })
+    await payload.delete({ collection: 'magic-links', where })
   })
 
   test('signs in via a real magic-link redirect, persists across reload, and logs out', async ({
@@ -26,13 +27,13 @@ test.describe('Citizen auth', () => {
     await page.getByPlaceholder('prenom@email.fr').fill(email)
     await page.getByPlaceholder("Comment tu veux qu'on t'appelle").fill(displayName)
 
-    // The modal has no "I clicked it" shortcut any more — the dev email
+    // The modal has no "I clicked it" shortcut — the dev email
     // adapter already logs the full link to the console, and a human just
     // copies it from there. For automation, grab the same `devToken` the
     // response carries (never present outside dev/test — see
-    // `requestMagicLink` in `src/endpoints/magicLink.ts`) and use it to
+    // `requestMagicLink` in `src/endpoints/auth/magicLink.ts`) and use it to
     // reach the verify endpoint the exact way a real emailed link does.
-    const requestResponse = page.waitForResponse('**/api/citizens/magic-link')
+    const requestResponse = page.waitForResponse('**/api/accounts/magic-link')
     await page.getByRole('button', { name: 'Recevoir mon lien de connexion' }).click()
     const { devToken } = await (await requestResponse).json()
     expect(devToken).toBeTruthy()
@@ -40,9 +41,11 @@ test.describe('Citizen auth', () => {
     await expect(page.getByText('Regarde tes mails')).toBeVisible()
 
     // A plain GET navigation, exactly what clicking the link in an inbox
-    // does — `verifyMagicLinkRedirect` sets the session cookie and redirects
-    // to `/fr`.
-    await page.goto(`/api/citizens/magic-link/verify?token=${devToken}&lang=fr`)
+    // does — it only shows the confirm page; the « Confirmer » POST sets the
+    // session cookie and redirects to `/fr`.
+    await page.goto(`/fr/connexion/confirmer?token=${devToken}`)
+    await expect(page.getByText('Tu vas te connecter en tant que e•••@example.com')).toBeVisible()
+    await page.getByRole('button', { name: 'Confirmer' }).click()
 
     // A generous timeout here: this navigation lands on a cold RSC render of
     // `TopNav` (reading the cookie via Payload's local API), and running
@@ -59,5 +62,34 @@ test.describe('Citizen auth', () => {
     await page.getByRole('button', { name: 'Se déconnecter' }).click()
     await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
     await expect(page.getByText(displayName)).not.toBeVisible()
+  })
+
+  test('a second click on « Confirmer » does not lose the sign-in', async ({ page }) => {
+    const response = await page.request.post('/api/accounts/magic-link', {
+      data: { email: twiceEmail, pseudo: `Twice ${run}`, lang: 'fr' },
+    })
+    const { devToken } = await response.json()
+    await page.goto(`/fr/connexion/confirmer?token=${devToken}`)
+
+    // Hold the POST back so the second click lands while the first is in flight.
+    let posts = 0
+    await page.route('**/api/accounts/magic-link/verify', async (route) => {
+      posts += 1
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await route.continue().catch(() => {}) // a cancelled navigation cannot be continued
+    })
+    const box = (await page.getByRole('button', { name: 'Confirmer' }).boundingBox())!
+    const click = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await click()
+    await page.waitForTimeout(200)
+    await click()
+
+    await expect(page.getByText(`Twice ${run}`)).toBeVisible({ timeout: 15000 })
+    expect(posts).toBe(1)
+
+    // Reopening the email's link must not tell them to start again.
+    await page.goto(`/fr/connexion/confirmer?token=${devToken}`)
+    await expect(page.getByText('Ce lien a déjà été utilisé.')).toBeVisible()
+    await expect(page.getByText("Ce lien n'est plus valide")).not.toBeVisible()
   })
 })

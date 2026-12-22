@@ -1,7 +1,8 @@
+import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
 
-import { InitialsAvatar } from '@/components/brand/avatar'
 import { Display } from '@/components/brand/display'
+import { OrganizationMark } from '@/components/brand/organization-mark'
 import { Pill } from '@/components/brand/pill'
 import { StatusBadge } from '@/components/brand/status-badge'
 import { Sticker } from '@/components/brand/sticker'
@@ -38,7 +39,7 @@ export function CampaignHeader({
 
   return (
     <section className="mx-auto max-w-[var(--container-max)] px-6 pt-5">
-      <div className="mb-2 text-[0.85rem] font-semibold text-ink-60">
+      <div className="mb-5 text-sm font-semibold text-gray">
         <Link href={`/${lang}`} className="hover:text-ink">
           Mobilisations
         </Link>{' '}
@@ -57,40 +58,29 @@ export function CampaignHeader({
           bug, so it centers against the text column as the prototype does. */}
       <div
         className={cn(
-          'grid gap-8',
+          'grid',
           isPetition
-            ? 'items-center min-[860px]:grid-cols-[1.1fr_1fr]'
-            : 'items-start min-[860px]:grid-cols-[1.4fr_1fr]',
+            ? 'items-center gap-x-[var(--gap)] gap-y-8 min-[860px]:grid-cols-[var(--petition-columns)]'
+            : 'items-start gap-8 min-[860px]:grid-cols-[1.4fr_1fr]',
         )}
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Sticker tone={isPetition ? 'accent' : 'yellow'} rotate={-3}>
-              {isPetition ? 'Pétition' : 'Interpellation'}
-            </Sticker>
+            <Sticker rotate={-3}>{isPetition ? 'Pétition' : 'Interpellation'}</Sticker>
             <StatusBadge status={campaign.status} />
-            {dateRange.length > 0 && <Pill tone="soft">📅 {dateRange.join(' → ')}</Pill>}
+            {dateRange.length > 0 && (
+              <Pill tone="soft">
+                <CalendarDays size={15} aria-hidden /> {dateRange.join(' → ')}
+              </Pill>
+            )}
           </div>
-          <Display as="h1" opsz={68} className="text-[clamp(40px,5.5vw,68px)]">
+          <Display as="h1" className="text-h2">
             {campaign.title}
           </Display>
-          {campaign.tagline && (
-            <p className="m-0 max-w-[580px] text-[clamp(16px,1.5vw,20px)] leading-[1.45] font-medium text-ink-60">
-              {campaign.tagline}
-            </p>
-          )}
-          <div className="mt-1 flex items-center gap-2.5">
-            <InitialsAvatar
-              name={campaign.organization.name}
-              src={campaign.organization.logoUrl}
-              size={34}
-              ring={campaign.organization.color ?? 'var(--accent)'}
-              filled
-            />
-            <div>
-              <div className="text-sm font-extrabold">{campaign.organization.name}</div>
-              <div className="text-[0.78rem] text-ink-60">porte cette campagne</div>
-            </div>
+          {campaign.tagline && <p className="m-0 text-h3">{campaign.tagline}</p>}
+          <div className="mt-2 flex flex-col items-start gap-1.5">
+            <OrganizationMark organization={campaign.organization} className="h-15 max-w-60" />
+            <span className="text-sm text-gray">porte cette campagne</span>
           </div>
         </div>
 

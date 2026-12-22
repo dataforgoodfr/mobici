@@ -1,46 +1,18 @@
 import type { Endpoint, PayloadRequest } from 'payload'
-import { APIError, ValidationError } from 'payload'
+import { APIError } from 'payload'
 
-import { issueMagicLink, readJsonBody, readLang } from '@/endpoints/magicLink'
-import { createSignature, type PendingSignature } from '@/lib/signatures'
-import type { Petition } from '@/payload-types'
-
-/**
- * Turns the client's answers into the `responses` snapshot. The client only
- * ever sends `{ index, value }` — the label is looked up in the petition's own
- * `additionalFields`, in the locale it was asked in. So the stored label is
- * guaranteed to be the one actually shown (CLAUDE.md's « Snapshot, don't
- * reference »), and a client cannot invent labels for a row admins will read.
- *
- * `index` is the position in the RAW `additionalFields` array — the same
- * convention `resolveAdditionalFields` (`src/lib/campaigns.ts`) emits when it
- * builds the form. The two are the only places that interpret this index, and
- * they have to agree.
- */
-const buildResponses = (
-  petition: Petition,
-  answers: unknown,
-): PendingSignature['responses'] | undefined => {
-  if (!Array.isArray(answers)) return undefined
-  const fields = petition.additionalFields ?? []
-
-  const responses = answers.flatMap((entry) => {
-    if (!entry || typeof entry !== 'object') return []
-    const { index, value } = entry as Record<string, unknown>
-    const label = fields[Number(index)]?.label
-    if (!label || typeof value !== 'string' || !value.trim()) return []
-    return [{ label, value: value.trim() }]
-  })
-
-  return responses.length > 0 ? responses : undefined
-}
+import { issueMagicLink } from '@/endpoints/auth/magicLink'
+import { getAccount } from '@/lib/auth/account'
+import { snapshotAnswers } from '@/lib/answers'
+import { ANSWER_TOO_LONG_ERROR, MAX_CITY_LENGTH } from '@/lib/limits'
+import { readJsonBody, readLang } from '@/lib/request'
+import { createSignatureOnce, type PendingSignature } from '@/lib/signatures'
 
 /**
  * « Je signe la pétition ». Two outcomes, one endpoint:
  *
- * - a citizen with a session signs immediately (`signed`) — a session is only
- *   ever minted by magic-link redemption, so they are verified by construction
- *   and nothing else needs checking;
+ * - a citizen with a session signs immediately (`signed`): a session is only
+ *   opened once the email is verified, so nothing else needs checking;
  * - anyone else gets a magic link carrying the filled-in form as its intent
  *   (`link-sent`), written only once they click it. Per CLAUDE.md: no
  *   optimistic counters, the citizen acts before having an account.
@@ -78,25 +50,28 @@ export const signPetition: Endpoint = {
       )
     }
 
-    const pending: PendingSignature = {
-      petitionId: petition.id,
-      city: typeof body.city === 'string' ? body.city.trim() || undefined : undefined,
-      responses: buildResponses(petition, body.responses),
+    const city = typeof body.city === 'string' ? body.city.trim() || undefined : undefined
+    if (city && city.length > MAX_CITY_LENGTH) {
+      return Response.json(
+        { error: `Le nom de ville est trop long (${MAX_CITY_LENGTH} caractères maximum).` },
+        { status: 400 },
+      )
     }
 
-    // Signed in: the account already carries a pseudo (`citizens.pseudo` is
+    const responses = snapshotAnswers(petition.additionalFields, body.responses)
+    if (responses === null) {
+      return Response.json({ error: ANSWER_TOO_LONG_ERROR }, { status: 400 })
+    }
+
+    const pending: PendingSignature = { petitionId: petition.id, city, responses }
+
+    // Signed in: the account already carries a pseudo (`accounts.pseudo` is
     // required), so nothing about the identity is submitted here — only the
     // signature itself.
-    if (req.user?.collection === 'citizens') {
-      try {
-        await createSignature(req, req.user.id, pending)
-      } catch (error) {
-        // The one-signature-per-citizen hook. Not an error the citizen did
-        // anything wrong with — the UI just says they already signed.
-        if (error instanceof ValidationError) return Response.json({ status: 'already-signed' })
-        throw error
-      }
-      return Response.json({ status: 'signed' })
+    const account = await getAccount(req.payload, req.headers)
+    if (account) {
+      const signed = await createSignatureOnce(req, account.id, pending)
+      return Response.json({ status: signed ? 'signed' : 'already-signed' })
     }
 
     return issueMagicLink(req, {

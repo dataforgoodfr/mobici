@@ -4,9 +4,10 @@ import { cn } from '@/lib/utils'
 
 const TONES = {
   soft: 'bg-soft text-ink',
+  'accent-soft': 'bg-accent-soft text-ink',
   ink: 'bg-ink text-paper',
   accent: 'bg-accent text-white',
-  outline: 'bg-transparent text-ink shadow-[inset_0_0_0_1.5px_var(--ink-12)]',
+  outline: 'bg-paper text-ink shadow-[inset_0_0_0_1.5px_var(--ink-12)]',
 } as const
 
 export function Pill({

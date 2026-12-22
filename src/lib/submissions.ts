@@ -1,5 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { readAnswers, type Answer } from '@/lib/answers'
+
 /**
  * An interpellation the citizen has declared but that is not written yet — the
  * shape stashed in `magic-links.intent.payload` while an anonymous visitor
@@ -22,7 +24,7 @@ export type PendingSubmission = {
    * a `select`.
    */
   channelType: string
-  feedback?: { label: string; value?: string }[]
+  feedback?: Answer[]
 }
 
 /**
@@ -40,28 +42,19 @@ export const readPendingSubmission = (value: unknown): PendingSubmission | null 
   if (!Number.isFinite(targetId) || !Number.isFinite(campaignId)) return null
   if (typeof record.channelId !== 'string' || typeof record.channelType !== 'string') return null
 
-  const feedback = Array.isArray(record.feedback)
-    ? record.feedback.flatMap((entry) => {
-        if (!entry || typeof entry !== 'object') return []
-        const { label, value: answer } = entry as Record<string, unknown>
-        if (typeof label !== 'string') return []
-        return [{ label, value: typeof answer === 'string' ? answer : undefined }]
-      })
-    : undefined
-
   return {
     targetId,
     campaignId,
     channelId: record.channelId,
     channelType: record.channelType,
-    feedback,
+    feedback: readAnswers(record.feedback),
   }
 }
 
 /**
  * THE interpellation write path, shared by the direct write
  * (`endpoints/submitInterpellation.ts`, for a citizen who already has a
- * session) and by magic-link redemption (`lib/magicLink.ts`, for one who
+ * session) and by magic-link redemption (`lib/auth/magicLink.ts`, for one who
  * didn't) — the same way `createSignature` (`lib/signatures.ts`) owns the
  * signature side. A plain Local API create: both counters (the target's and
  * the campaign's) move in `hooks/counters.ts`, so both paths get them for free.

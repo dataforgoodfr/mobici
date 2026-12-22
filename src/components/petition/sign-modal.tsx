@@ -1,11 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactElement } from 'react'
+import { useState, type ComponentProps } from 'react'
 
 import { Sticker } from '@/components/brand/sticker'
 import { TextField } from '@/components/brand/text-field'
-import { Button } from '@/components/ui/button'
+import { SignButton } from '@/components/petition/sign-button'
 import {
   Dialog,
   DialogBody,
@@ -16,7 +16,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { CampaignAdditionalField } from '@/lib/campaigns'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
+import { MAX_ANSWER_LENGTH, MAX_CITY_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 
 type Step = 'form' | 'sent' | 'done'
@@ -26,7 +27,7 @@ type Step = 'form' | 'sent' | 'done'
  * server-side on the page (so it survives a reload, unlike anything the modal
  * holds) and threaded down to both CTAs.
  */
-export type SigningState = { citizen: CitizenIdentity | null; hasSigned: boolean }
+export type SigningState = { citizen: AccountIdentity | null; hasSigned: boolean }
 
 /**
  * « Je signe la pétition ». Mirrors `auth/login-modal.tsx` — same dialog
@@ -55,9 +56,10 @@ export function SignModal({
   petitionId: number
   petitionTitle: string
   additionalFields: CampaignAdditionalField[]
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
-  trigger: ReactElement
+  /** Props, not an element: see « A modal's trigger » in CLAUDE.md. */
+  trigger: ComponentProps<typeof SignButton>
 }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>('form')
@@ -126,8 +128,9 @@ export function SignModal({
         reset()
       }}
     >
-      <DialogTrigger render={trigger} />
-      <DialogContent>
+      <DialogTrigger render={<SignButton {...trigger} />} />
+      {/* Rendered in the body, outside the page's own `data-type`. */}
+      <DialogContent data-type="petition">
         {step === 'form' && (
           <>
             <DialogHeader>
@@ -159,6 +162,7 @@ export function SignModal({
                   type="text"
                   required
                   disabled={Boolean(citizen)}
+                  maxLength={MAX_PSEUDO_LENGTH}
                   value={pseudo}
                   onChange={(event) => setPseudo(event.target.value)}
                   placeholder="Comment t'afficher dans la liste"
@@ -167,6 +171,7 @@ export function SignModal({
                   label="Ville"
                   hint="(optionnel, affiché publiquement)"
                   type="text"
+                  maxLength={MAX_CITY_LENGTH}
                   value={city}
                   onChange={(event) => setCity(event.target.value)}
                   placeholder="Où tu signes depuis"
@@ -178,6 +183,7 @@ export function SignModal({
                     hint={field.required ? undefined : '(optionnel)'}
                     required={field.required}
                     type="text"
+                    maxLength={MAX_ANSWER_LENGTH}
                     value={answers[field.index] ?? ''}
                     onChange={(event) =>
                       setAnswers((current) => ({ ...current, [field.index]: event.target.value }))
@@ -185,16 +191,15 @@ export function SignModal({
                   />
                 ))}
                 {error && <p className="m-0 text-sm font-semibold text-destructive">{error}</p>}
-                <Button
+                <SignButton
                   type="submit"
                   variant="primary"
-                  size="lg"
                   full
                   disabled={!email.includes('@') || !pseudo.trim() || loading}
                 >
-                  {citizen ? '✍️ Signer maintenant' : '✍️ Signer — recevoir mon lien'}
-                </Button>
-                <p className="m-0 text-[0.78rem] leading-normal font-medium text-ink-60">
+                  {citizen ? 'Signer maintenant' : 'Signer — recevoir mon lien'}
+                </SignButton>
+                <p className="m-0 text-[0.78rem] leading-normal font-medium text-gray">
                   Une adresse = une signature. On vérifie ton email en envoyant un lien à cliquer.
                   <br />
                   On ne partage jamais tes données avec des tiers, seule l&apos;association derrière
@@ -212,7 +217,7 @@ export function SignModal({
             </DialogHeader>
             <DialogBody className="text-center">
               <div className="text-4xl">✉️</div>
-              <p className="mx-auto mt-3 mb-0 max-w-80 text-[0.95rem] font-medium text-ink-60">
+              <p className="mx-auto mt-3 mb-0 max-w-80 text-[0.95rem] font-medium text-gray">
                 Clique sur le lien envoyé à <b className="text-ink">{email}</b> pour valider ta
                 signature — il est valable 30 minutes. Ta signature ne compte qu&apos;une fois le
                 lien cliqué.
@@ -230,7 +235,7 @@ export function SignModal({
               <Sticker tone="accent" rotate={-4}>
                 signature enregistrée
               </Sticker>
-              <p className="mx-auto mt-4 mb-0 max-w-96 text-[0.95rem] font-medium text-ink-60">
+              <p className="mx-auto mt-4 mb-0 max-w-96 text-[0.95rem] font-medium text-gray">
                 Ta voix rejoint toutes les autres. Le plus utile maintenant&nbsp;: en parler autour
                 de toi.
               </p>

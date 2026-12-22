@@ -2,7 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import type { CampaignStatus } from '@/fields/campaign'
 import type { Locale } from '@/lib/locale'
-import { mapOrganization, type OrganizationSummary } from '@/lib/organizations'
+import { mapOrganization, ORGANIZATION_SELECT, type OrganizationSummary } from '@/lib/organizations'
 import { resolveTarget, type ResolvedTarget } from '@/lib/resolveTarget'
 import { listRecentSignatures, type RecentSignature } from '@/lib/signatures'
 import type { Interpellation, Media, Organization, Petition } from '@/payload-types'
@@ -76,6 +76,9 @@ const resolveOrganization = (organization: number | Organization): CampaignOrgan
   return mapOrganization(organization)
 }
 
+/** `depth: 2` reaches the organization's logo: at 1 it is only an id. */
+const WITH_ORGANIZATION = { depth: 2, populate: { organizations: ORGANIZATION_SELECT } } as const
+
 const resolvePhoto = (photo: number | Media | null | undefined): string | undefined =>
   photo && typeof photo === 'object' ? (photo.url ?? undefined) : undefined
 
@@ -126,7 +129,7 @@ const resolvePetition = (doc: Petition): Extract<CampaignSummary, { type: 'petit
 /**
  * The public URL of a campaign, in one place. Both the components that link to
  * one (`home/campaign-card.tsx`) and the server code that redirects to one
- * (`performIntent`, in `src/lib/magicLink.ts`) build it here rather than
+ * (`performPendingAction`, in `src/lib/auth/pendingAction.ts`) build it here rather than
  * re-stating the route shape — `/:lang/:organization/:slug` is a fact about
  * the routing, and the two campaign collections share it.
  */
@@ -136,8 +139,8 @@ export const campaignPath = (lang: Locale, organizationSlug: string, slug: strin
 /**
  * Detail-only, so it lives here rather than in `resolvePetition`. The index
  * kept is the position in the RAW array, not in the filtered result: it is
- * what the signing form posts back and what `buildResponses`
- * (`endpoints/signPetition.ts`) looks the label up by. The two must agree on
+ * what the signing form posts back and what `snapshotAnswers`
+ * (`src/lib/answers.ts`) looks the label up by. The two must agree on
  * that — do not switch either to the filtered position.
  */
 const resolveAdditionalFields = (doc: Petition): CampaignAdditionalField[] =>
@@ -168,7 +171,7 @@ export const listActiveCampaigns = async (
     payload.find({
       collection: 'interpellations',
       where,
-      depth: 1,
+      ...WITH_ORGANIZATION,
       limit: 100,
       sort: '-createdAt',
       locale,
@@ -176,7 +179,7 @@ export const listActiveCampaigns = async (
     payload.find({
       collection: 'petitions',
       where,
-      depth: 1,
+      ...WITH_ORGANIZATION,
       limit: 100,
       sort: '-createdAt',
       locale,
@@ -215,8 +218,8 @@ export const getCampaign = async (
   }
 
   const [interpellations, petitions] = await Promise.all([
-    payload.find({ collection: 'interpellations', where, depth: 1, limit: 1, locale }),
-    payload.find({ collection: 'petitions', where, depth: 1, limit: 1, locale }),
+    payload.find({ collection: 'interpellations', where, ...WITH_ORGANIZATION, limit: 1, locale }),
+    payload.find({ collection: 'petitions', where, ...WITH_ORGANIZATION, limit: 1, locale }),
   ])
 
   const petition = petitions.docs[0]

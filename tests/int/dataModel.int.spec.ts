@@ -32,7 +32,7 @@ describe('data model', () => {
 
     const org = await payload.create({
       collection: 'organizations',
-      data: { name: `Test org ${run}`, slug: `test-datamodel-org-${run}` },
+      data: { name: `Test org ${run}`, slug: `model-org-${run}` },
     })
     orgId = org.id
 
@@ -87,11 +87,11 @@ describe('data model', () => {
 
     const [a, b] = await Promise.all([
       payload.create({
-        collection: 'citizens',
+        collection: 'accounts',
         data: { email: `a-${run}@exemple.fr`, pseudo: 'A' },
       }),
       payload.create({
-        collection: 'citizens',
+        collection: 'accounts',
         data: { email: `b-${run}@exemple.fr`, pseudo: 'B' },
       }),
     ])
@@ -116,7 +116,7 @@ describe('data model', () => {
     await payload.delete({ collection: 'interpellations', where: { id: { equals: campaignId } } })
     await payload.delete({ collection: 'petitions', where: { id: { equals: petitionId } } })
     await payload.delete({
-      collection: 'citizens',
+      collection: 'accounts',
       where: { id: { in: [citizenAId, citizenBId] } },
     })
     await payload.delete({ collection: 'organizations', where: { id: { equals: orgId } } })

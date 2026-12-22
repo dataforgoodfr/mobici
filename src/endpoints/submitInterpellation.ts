@@ -1,50 +1,19 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 
-import { issueMagicLink, readJsonBody, readLang } from '@/endpoints/magicLink'
+import { issueMagicLink } from '@/endpoints/auth/magicLink'
+import { getAccount } from '@/lib/auth/account'
+import { snapshotAnswers } from '@/lib/answers'
+import { ANSWER_TOO_LONG_ERROR } from '@/lib/limits'
+import { readJsonBody, readLang } from '@/lib/request'
 import { createSubmission, type PendingSubmission } from '@/lib/submissions'
-import type { CampaignTarget } from '@/payload-types'
-
-type Channel = NonNullable<CampaignTarget['channels']>[number]
-
-/**
- * Turns the client's answers into the `feedback` snapshot. The client only
- * ever sends `{ index, value }` — the label is looked up in the channel's own
- * `feedbackFields`, in the locale it was asked in. So the stored label is
- * guaranteed to be the one actually shown (CLAUDE.md's « Snapshot, don't
- * reference »), and a client cannot invent labels for a row admins will read.
- *
- * `index` is the position in the RAW `feedbackFields` array — the same
- * convention `resolveTarget` (`src/lib/resolveTarget.ts`) emits when it builds
- * the form. The two are the only places that interpret this index, and they
- * have to agree. Exactly `buildResponses` in `endpoints/signPetition.ts`, one
- * collection over.
- */
-const buildFeedback = (
-  channel: Channel,
-  answers: unknown,
-): PendingSubmission['feedback'] | undefined => {
-  if (!Array.isArray(answers)) return undefined
-  const fields = channel.feedbackFields ?? []
-
-  const feedback = answers.flatMap((entry) => {
-    if (!entry || typeof entry !== 'object') return []
-    const { index, value } = entry as Record<string, unknown>
-    const label = fields[Number(index)]?.label
-    if (!label || typeof value !== 'string' || !value.trim()) return []
-    return [{ label, value: value.trim() }]
-  })
-
-  return feedback.length > 0 ? feedback : undefined
-}
 
 /**
  * « J'ai interpellé ». Two outcomes, one endpoint — the interpellation twin of
  * `endpoints/signPetition.ts`:
  *
- * - a citizen with a session is counted immediately (`submitted`) — a session
- *   is only ever minted by magic-link redemption, so they are verified by
- *   construction and nothing else needs checking;
+ * - a citizen with a session is counted immediately (`submitted`): a session is
+ *   only opened once the email is verified, so nothing else needs checking;
  * - anyone else gets a magic link carrying the declaration as its intent
  *   (`link-sent`), written only once they click it. Per CLAUDE.md: no
  *   optimistic counters, the citizen acts before having an account.
@@ -103,6 +72,11 @@ export const submitInterpellation: Endpoint = {
       )
     }
 
+    const feedback = snapshotAnswers(channel.feedbackFields, body.feedback)
+    if (feedback === null) {
+      return Response.json({ error: ANSWER_TOO_LONG_ERROR }, { status: 400 })
+    }
+
     const pending: PendingSubmission = {
       targetId: target.id,
       campaignId,
@@ -110,11 +84,12 @@ export const submitInterpellation: Endpoint = {
       // Snapshot: the association may edit or remove the channel afterwards,
       // and the record must still say how the citizen made contact.
       channelType: channel.type,
-      feedback: buildFeedback(channel, body.feedback),
+      feedback,
     }
 
-    if (req.user?.collection === 'citizens') {
-      await createSubmission(req, req.user.id, pending)
+    const account = await getAccount(req.payload, req.headers)
+    if (account) {
+      await createSubmission(req, account.id, pending)
       return Response.json({ status: 'submitted' })
     }
 
