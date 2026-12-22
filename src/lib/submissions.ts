@@ -54,7 +54,7 @@ export const readPendingSubmission = (value: unknown): PendingSubmission | null 
 /**
  * THE interpellation write path, shared by the direct write
  * (`endpoints/submitInterpellation.ts`, for a citizen who already has a
- * session) and by magic-link redemption (`lib/magicLink.ts`, for one who
+ * session) and by magic-link redemption (`lib/auth/magicLink.ts`, for one who
  * didn't) — the same way `createSignature` (`lib/signatures.ts`) owns the
  * signature side. A plain Local API create: both counters (the target's and
  * the campaign's) move in `hooks/counters.ts`, so both paths get them for free.

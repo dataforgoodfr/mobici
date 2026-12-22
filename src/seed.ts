@@ -219,7 +219,7 @@ type SeedCollection =
   | 'interpellations'
   | 'petitions'
   | 'campaign-targets'
-  | 'citizens'
+  | 'accounts'
   | 'petition-signatures'
 
 /**
@@ -385,14 +385,14 @@ export const seed = async (payload: Payload): Promise<void> => {
     const email = `seed-citizen-${index}@exemple.fr`
     const citizen = await upsert(
       payload,
-      'citizens',
+      'accounts',
       { email: { equals: email } },
       { email, pseudo },
     )
     citizenIds.push(citizen.id)
   }
 
-  payload.logger.info(`citizens: ${CITIZENS.length}`)
+  payload.logger.info(`accounts: ${CITIZENS.length}`)
 
   // `submission_count` only moves through `incrementInterpellationCounters` (an
   // `afterChange` hook gated on `operation === 'create'`), and submissions have

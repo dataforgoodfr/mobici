@@ -64,7 +64,6 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     admins: AdminAuthOperations;
-    citizens: CitizenAuthOperations;
   };
   blocks: {};
   collections: {
@@ -76,7 +75,8 @@ export interface Config {
     'campaign-targets': CampaignTarget;
     'interpellation-submissions': InterpellationSubmission;
     'petition-signatures': PetitionSignature;
-    citizens: Citizen;
+    accounts: Account;
+    'account-sessions': AccountSession;
     'magic-links': MagicLink;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -104,7 +104,8 @@ export interface Config {
     'campaign-targets': CampaignTargetsSelect<false> | CampaignTargetsSelect<true>;
     'interpellation-submissions': InterpellationSubmissionsSelect<false> | InterpellationSubmissionsSelect<true>;
     'petition-signatures': PetitionSignaturesSelect<false> | PetitionSignaturesSelect<true>;
-    citizens: CitizensSelect<false> | CitizensSelect<true>;
+    accounts: AccountsSelect<false> | AccountsSelect<true>;
+    'account-sessions': AccountSessionsSelect<false> | AccountSessionsSelect<true>;
     'magic-links': MagicLinksSelect<false> | MagicLinksSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -121,31 +122,13 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: Admin | Citizen;
+  user: Admin;
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
 }
 export interface AdminAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
-  registerFirstUser: {
-    email: string;
-    password: string;
-  };
-  unlock: {
-    email: string;
-    password: string;
-  };
-}
-export interface CitizenAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -481,7 +464,7 @@ export interface Petition {
  */
 export interface PetitionSignature {
   id: number;
-  citizen: number | Citizen;
+  citizen: number | Account;
   petition: number | Petition;
   /**
    * Optional, shown on the public signature list. Asked on the signing form.
@@ -499,10 +482,11 @@ export interface PetitionSignature {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "citizens".
+ * via the `definition` "accounts".
  */
-export interface Citizen {
+export interface Account {
   id: number;
+  email: string;
   /**
    * Display name. Publicly visible.
    */
@@ -513,22 +497,6 @@ export interface Citizen {
   emailVerified?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'citizens';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -536,7 +504,7 @@ export interface Citizen {
  */
 export interface InterpellationSubmission {
   id: number;
-  citizen: number | Citizen;
+  citizen: number | Account;
   target: number | CampaignTarget;
   campaign: number | Interpellation;
   /**
@@ -551,6 +519,19 @@ export interface InterpellationSubmission {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-sessions".
+ */
+export interface AccountSession {
+  id: number;
+  account: number | Account;
+  tokenHash: string;
+  method: 'magic-link';
+  expiresAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -642,23 +623,22 @@ export interface PayloadLockedDocument {
         value: number | PetitionSignature;
       } | null)
     | ({
-        relationTo: 'citizens';
-        value: number | Citizen;
+        relationTo: 'accounts';
+        value: number | Account;
+      } | null)
+    | ({
+        relationTo: 'account-sessions';
+        value: number | AccountSession;
       } | null)
     | ({
         relationTo: 'magic-links';
         value: number | MagicLink;
       } | null);
   globalSlug?: string | null;
-  user:
-    | {
-        relationTo: 'admins';
-        value: number | Admin;
-      }
-    | {
-        relationTo: 'citizens';
-        value: number | Citizen;
-      };
+  user: {
+    relationTo: 'admins';
+    value: number | Admin;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -668,15 +648,10 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user:
-    | {
-        relationTo: 'admins';
-        value: number | Admin;
-      }
-    | {
-        relationTo: 'citizens';
-        value: number | Citizen;
-      };
+  user: {
+    relationTo: 'admins';
+    value: number | Admin;
+  };
   key?: string | null;
   value?:
     | {
@@ -899,27 +874,26 @@ export interface PetitionSignaturesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "citizens_select".
+ * via the `definition` "accounts_select".
  */
-export interface CitizensSelect<T extends boolean = true> {
+export interface AccountsSelect<T extends boolean = true> {
+  email?: T;
   pseudo?: T;
   emailVerified?: T;
   updatedAt?: T;
   createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-sessions_select".
+ */
+export interface AccountSessionsSelect<T extends boolean = true> {
+  account?: T;
+  tokenHash?: T;
+  method?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

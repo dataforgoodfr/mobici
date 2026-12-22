@@ -35,7 +35,7 @@ export const InterpellationSubmissions: CollectionConfig = {
     {
       name: 'citizen',
       type: 'relationship',
-      relationTo: 'citizens',
+      relationTo: 'accounts',
       required: true,
       index: true,
     },

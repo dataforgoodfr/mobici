@@ -24,8 +24,8 @@ type Step = 'form' | 'sent'
  * clicked it" step — the emailed link opens a « Confirmer » page
  * (`[lang]/connexion/confirmer/page.tsx`) whose form POST lands the
  * citizen back on the site already signed in via a full navigation, so this
- * modal has nothing to do once the link is sent. No cross-tab sync either
- * (out of scope for V0): closing the modal and interacting again after
+ * modal has nothing to do once the link is sent. No cross-tab sync either:
+ * closing the modal and interacting again after
  * clicking the link is enough for `TopNav` to pick up the new session.
  */
 export function LoginModal({ lang }: { lang: Locale }) {
@@ -47,7 +47,7 @@ export function LoginModal({ lang }: { lang: Locale }) {
     setError(null)
     setLoading(true)
     try {
-      const response = await fetch('/api/citizens/magic-link', {
+      const response = await fetch('/api/accounts/magic-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, pseudo, lang }),
