@@ -72,6 +72,7 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
+      // Only set by the int tests (`vitest.setup.ts`). Unset: pg's default of 10.
       max: Number(process.env.DATABASE_POOL_MAX) || undefined,
     },
     // Runs any pending migrations at payload.init() when push is off (i.e.
