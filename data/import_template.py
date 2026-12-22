@@ -1,4 +1,4 @@
-"""Colonnes importées par mobibi (voir IMPORT_SPEC.md).
+"""Colonnes importées par mobici (voir IMPORT_SPEC.md).
 
 Chaque CSV source et chaque onglet du Sheet doit commencer par ces colonnes,
 dans cet ordre, pour qu'une ligne copiée vers l'onglet `Import` tombe au bon endroit.

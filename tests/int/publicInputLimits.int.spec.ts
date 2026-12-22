@@ -1,7 +1,7 @@
 import { getPayload, type Endpoint, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { requestMagicLink } from '@/endpoints/magicLink'
+import { requestMagicLink } from '@/endpoints/auth/magicLink'
 import { signPetition } from '@/endpoints/signPetition'
 import { submitInterpellation } from '@/endpoints/submitInterpellation'
 import { snapshotAnswers, type Answer } from '@/lib/answers'
@@ -120,7 +120,7 @@ describe('public input limits', () => {
     channelId = target.channels?.[0]?.id ?? ''
     citizenId = (
       await payload.create({
-        collection: 'citizens',
+        collection: 'accounts',
         data: { email: `limits-${run}-citizen@example.com`, pseudo: 'Alex' },
       })
     ).id
@@ -137,7 +137,7 @@ describe('public input limits', () => {
       collection: 'interpellation-submissions',
       where: { campaign: { equals: campaignId } },
     })
-    await payload.delete({ collection: 'citizens', where: { email: mine } })
+    await payload.delete({ collection: 'accounts', where: { email: mine } })
     await payload.delete({ collection: 'campaign-targets', id: targetId })
     await payload.delete({ collection: 'interpellations', id: campaignId })
     await payload.delete({ collection: 'petitions', id: petitionId })
@@ -232,7 +232,7 @@ describe('public input limits', () => {
       'Pseudo',
       () =>
         payload.create({
-          collection: 'citizens',
+          collection: 'accounts',
           data: { email: `limits-${run}-b@example.com`, pseudo: tooLong(MAX_PSEUDO_LENGTH) },
         }),
     ],

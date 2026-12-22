@@ -1,4 +1,4 @@
-# mobibi
+# mobici
 
 **Mobilisation citoyenne.** A platform where nonprofits run campaigns and citizens act on them.
 

@@ -4,8 +4,7 @@ import type { Payload } from 'payload'
 import config from './payload.config'
 
 /**
- * Development seed built from the design handoff's mock data
- * (`design_handoff_mobibi/app/data.jsx`).
+ * Development seed: mock organizations, campaigns and targets.
  *
  * Idempotent: every document is upserted by its natural key, so it can be re-run.
  * It never deletes, so existing submissions and signatures are left alone.
@@ -220,7 +219,7 @@ type SeedCollection =
   | 'interpellations'
   | 'petitions'
   | 'campaign-targets'
-  | 'citizens'
+  | 'accounts'
   | 'petition-signatures'
 
 /**
@@ -386,14 +385,14 @@ export const seed = async (payload: Payload): Promise<void> => {
     const email = `seed-citizen-${index}@exemple.fr`
     const citizen = await upsert(
       payload,
-      'citizens',
+      'accounts',
       { email: { equals: email } },
       { email, pseudo },
     )
     citizenIds.push(citizen.id)
   }
 
-  payload.logger.info(`citizens: ${CITIZENS.length}`)
+  payload.logger.info(`accounts: ${CITIZENS.length}`)
 
   // `submission_count` only moves through `incrementInterpellationCounters` (an
   // `afterChange` hook gated on `operation === 'create'`), and submissions have

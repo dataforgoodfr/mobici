@@ -14,7 +14,8 @@ import { areasLookup } from './endpoints/areasLookup'
 import { CampaignTargets } from './collections/CampaignTargets'
 import { InterpellationSubmissions } from './collections/InterpellationSubmissions'
 import { PetitionSignatures } from './collections/PetitionSignatures'
-import { Citizens } from './collections/Citizens'
+import { Accounts } from './collections/Accounts'
+import { AccountSessions } from './collections/AccountSessions'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
 import { ensureBucket, storagePlugin } from './lib/storage'
@@ -31,7 +32,7 @@ export default buildConfig({
   // of its own bugs (redirect loops, doubled origins, thumbnail URL
   // mismatches — payloadcms/payload#14918, #12171, #3097). The one place an
   // absolute origin is needed (the magic-link email URL,
-  // `src/endpoints/magicLink.ts`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
+  // `src/lib/serverURL.ts`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
   // instead, so that need doesn't leak into every upload URL in the app.
   admin: {
     user: Admins.slug,
@@ -50,7 +51,8 @@ export default buildConfig({
     CampaignTargets,
     InterpellationSubmissions,
     PetitionSignatures,
-    Citizens,
+    Accounts,
+    AccountSessions,
     MagicLinks,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and

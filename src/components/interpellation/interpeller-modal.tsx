@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { ChannelType } from '@/fields/channels'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import { MAX_ANSWER_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 import type { ResolvedChannel, ResolvedTarget } from '@/lib/resolveTarget'
@@ -128,7 +128,7 @@ export function InterpellerModal({
   trigger,
 }: {
   target: ResolvedTarget
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   trigger: ReactElement
 }) {

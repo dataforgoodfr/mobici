@@ -7,7 +7,7 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { consumeMagicLink, createMagicLink } from '@/lib/magicLink'
+import { consumeMagicLink, createMagicLink } from '@/lib/auth/magicLink'
 import { createSubmission, readPendingSubmission } from '@/lib/submissions'
 import config from '@/payload.config'
 
@@ -97,7 +97,7 @@ describe('interpellation submitting', () => {
       where: { campaign: { equals: campaignId } },
     })
     await payload.delete({
-      collection: 'citizens',
+      collection: 'accounts',
       where: { email: { contains: `interpel-${run}` } },
     })
     await payload.delete({
@@ -111,7 +111,7 @@ describe('interpellation submitting', () => {
 
   it('writes the channel and feedback snapshot, and bumps both counters', async () => {
     const citizen = await payload.create({
-      collection: 'citizens',
+      collection: 'accounts',
       data: { email: `interpel-${run}-a@example.com`, pseudo: 'Alex', emailVerified: true },
     })
     citizenId = citizen.id
@@ -169,8 +169,8 @@ describe('interpellation submitting', () => {
 
     const result = await consumeMagicLink(req, rawToken)
     expect(result).not.toBeNull()
-    expect(result!.citizen.email).toBe(email)
-    expect(result!.citizen.emailVerified).toBe(true)
+    expect(result!.account.email).toBe(email)
+    expect(result!.account.emailVerified).toBe(true)
     // Built from the campaign's own slugs, never from the verify request.
     expect(result!.redirectTo).toBe(`/fr/${orgSlug}/${campaignSlug}`)
 
@@ -178,7 +178,7 @@ describe('interpellation submitting', () => {
 
     const { docs } = await payload.find({
       collection: 'interpellation-submissions',
-      where: { citizen: { equals: result!.citizen.id } },
+      where: { citizen: { equals: result!.account.id } },
       limit: 1,
     })
     expect(docs[0].feedback?.[0]).toMatchObject({ label: 'Retour', value: 'Rien à signaler.' })
@@ -266,7 +266,7 @@ describe('interpellation submitting', () => {
     const result = await consumeMagicLink(req, rawToken)
 
     expect(result!.redirectTo).toBe(`/fr/${orgSlug}/${campaignSlug}?magicLink=gone`)
-    expect(result!.cookie).toContain('citizen-token=')
+    expect(result!.sessionToken).toBeTruthy()
     expect(await counters()).toEqual(before)
   })
 

@@ -90,7 +90,7 @@ describe('public write endpoints, rejections', () => {
     }
     citizenId = (
       await payload.create({
-        collection: 'citizens',
+        collection: 'accounts',
         data: { email: `rejections-${run}-citizen@example.com`, pseudo: 'Alex' },
       })
     ).id
@@ -102,7 +102,7 @@ describe('public write endpoints, rejections', () => {
       where: { email: { contains: `rejections-${run}` } },
     })
     await payload.delete({
-      collection: 'citizens',
+      collection: 'accounts',
       where: { email: { contains: `rejections-${run}` } },
     })
     await payload.delete({

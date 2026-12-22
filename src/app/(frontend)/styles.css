@@ -52,6 +52,8 @@
   --gap: 18px;
   --section-y: 72px;
   --container-max: 1180px;
+  /* Shared by a petition's header and body, so their columns line up. */
+  --petition-columns: 7fr 5fr;
 }
 
 /*

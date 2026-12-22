@@ -129,7 +129,7 @@ const resolvePetition = (doc: Petition): Extract<CampaignSummary, { type: 'petit
 /**
  * The public URL of a campaign, in one place. Both the components that link to
  * one (`home/campaign-card.tsx`) and the server code that redirects to one
- * (`performIntent`, in `src/lib/magicLink.ts`) build it here rather than
+ * (`performPendingAction`, in `src/lib/auth/pendingAction.ts`) build it here rather than
  * re-stating the route shape — `/:lang/:organization/:slug` is a fact about
  * the routing, and the two campaign collections share it.
  */
