@@ -1,6 +1,9 @@
+import { readdirSync } from 'node:fs'
+
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { RESERVED_ORGANIZATION_SLUGS } from '@/fields/slug'
 import config from '@/payload.config'
 
 let payload: Payload
@@ -18,13 +21,21 @@ describe('reserved organization slugs', () => {
     })
   })
 
-  it.each(['dashboard', 'Dashboard', 'connexion'])('rejects "%s"', async (slug) => {
+  it.each(['dashboard', 'Dashboard', 'connexion', 'pages'])('rejects "%s"', async (slug) => {
     await expect(
       payload.create({
         collection: 'organizations',
         data: { name: `reserved-${run}`, slug },
       }),
     ).rejects.toThrow(/invalid|valid|reserved/i)
+  })
+
+  it('reserves every route next to [organization]', () => {
+    const routes = readdirSync('src/app/(frontend)/[lang]', { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('['))
+      .map((entry) => entry.name)
+    expect(routes).toContain('dashboard')
+    expect(RESERVED_ORGANIZATION_SLUGS).toEqual(expect.arrayContaining(routes))
   })
 
   it('rejects a name that slugifies to nothing', async () => {

@@ -1,8 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '@/access'
-import { slugField } from '@/fields/slug'
-import { reservedOrganizationSlug } from '@/fields/validation'
+import { slugField, validateOrganizationSlug } from '@/fields/slug'
 import { validateOrganizationColor } from '@/lib/organizationColor'
 
 export const Organizations: CollectionConfig = {
@@ -36,7 +35,7 @@ export const Organizations: CollectionConfig = {
       type: 'text',
       required: true,
     },
-    { ...slugField('name'), unique: true, validate: reservedOrganizationSlug },
+    { ...slugField('name'), unique: true, validate: validateOrganizationSlug },
     {
       name: 'shortName',
       type: 'text',
