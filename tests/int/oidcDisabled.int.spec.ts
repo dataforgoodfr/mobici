@@ -2,7 +2,7 @@ import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { AuthConfig } from '@/lib/auth/config'
-import { getDashboardAccess } from '@/lib/auth/dashboard'
+import { dashboardSignInPath, getDashboardAccess } from '@/lib/auth/dashboard'
 import { consumeMagicLink } from '@/lib/auth/magicLink'
 import { accountSessionCookie, createAccountSession } from '@/lib/auth/session'
 import { getAccount } from '@/lib/auth/account'
@@ -67,6 +67,21 @@ describe('an installation without an identity provider', () => {
     try {
       expect(await getDashboardAccount(payload, headers)).toBeNull()
       expect((await getAccount(payload, headers))?.id).toBe(accountId)
+    } finally {
+      auth.dashboardRequiresOidc = false
+    }
+  })
+
+  it('goes straight to a required provider only when nobody is signed in', async () => {
+    const headers = await signedInHeaders(await createLocalReq({}, payload), accountId)
+    const signInPage = '/fr/connexion?next=dashboard'
+    expect(await dashboardSignInPath(payload, new Headers(), 'fr')).toBe(signInPage)
+    auth.dashboardRequiresOidc = true
+    try {
+      expect(await dashboardSignInPath(payload, new Headers(), 'fr')).toBe(
+        '/api/accounts/oidc/authorize?returnTo=%2Ffr%2Fdashboard',
+      )
+      expect(await dashboardSignInPath(payload, headers, 'fr')).toBe(signInPage)
     } finally {
       auth.dashboardRequiresOidc = false
     }

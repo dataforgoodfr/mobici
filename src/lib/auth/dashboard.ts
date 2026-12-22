@@ -1,9 +1,12 @@
 import type { Payload } from 'payload'
 
+import { getAccount } from '@/lib/auth/account'
 import { getAuthConfig } from '@/lib/auth/config'
+import { dashboardPath, loginPath, oidcLoginPath } from '@/lib/auth/loginPaths'
 import { isOidcSessionAlive } from '@/lib/auth/oidcSession'
 import { findSession, readSessionToken } from '@/lib/auth/session'
 import { listManagedOrganizations, type ManagedOrganization } from '@/lib/memberships'
+import type { Locale } from '@/lib/locale'
 import type { Account } from '@/payload-types'
 
 /**
@@ -31,4 +34,18 @@ export const getDashboardAccess = async (
     account: session.account,
     organizations: await listManagedOrganizations(payload, session),
   }
+}
+
+/**
+ * Where to send someone `getDashboardAccess()` refused. Straight to the provider when it
+ * is the only way in, but never for someone signed in: it could answer at once with
+ * another identity, and silently replace their session. They choose on the sign-in page.
+ */
+export const dashboardSignInPath = async (
+  payload: Payload,
+  headers: Headers,
+  lang: Locale,
+): Promise<string> => {
+  const direct = getAuthConfig().dashboardRequiresOidc && !(await getAccount(payload, headers))
+  return direct ? oidcLoginPath(dashboardPath(lang)) : loginPath(dashboardPath(lang))
 }

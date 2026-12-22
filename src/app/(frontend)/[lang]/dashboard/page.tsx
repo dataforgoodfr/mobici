@@ -6,9 +6,7 @@ import { getPayload } from 'payload'
 
 import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
-import { getAuthConfig } from '@/lib/auth/config'
-import { getDashboardAccess } from '@/lib/auth/dashboard'
-import { dashboardPath, loginPath, oidcLoginPath } from '@/lib/auth/loginPaths'
+import { dashboardSignInPath, getDashboardAccess } from '@/lib/auth/dashboard'
 import { isLocale } from '@/lib/locale'
 import config from '@payload-config'
 
@@ -21,12 +19,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
   if (!isLocale(lang)) notFound()
 
   const payload = await getPayload({ config })
-  const access = await getDashboardAccess(payload, await headers())
-  if (!access) {
-    const here = dashboardPath(lang)
-    // With a single way in, there is nothing to choose: go straight to the provider.
-    redirect(getAuthConfig().dashboardRequiresOidc ? oidcLoginPath(here) : loginPath(here))
-  }
+  const requestHeaders = await headers()
+  const access = await getDashboardAccess(payload, requestHeaders)
+  if (!access) redirect(await dashboardSignInPath(payload, requestHeaders, lang))
   const { account, organizations } = access
 
   return (
