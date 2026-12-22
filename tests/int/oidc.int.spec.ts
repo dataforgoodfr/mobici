@@ -11,13 +11,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { findOrCreateOidcAccount, getAccount } from '@/lib/auth/account'
 import { requireOidcConfig } from '@/lib/auth/config'
-import { getDashboardAccount } from '@/lib/auth/dashboard'
+import { getDashboardAccess } from '@/lib/auth/dashboard'
 import { backchannelLogout } from '@/lib/auth/oidcBackchannel'
-import { getOidcClient, hasRequiredRole } from '@/lib/auth/oidcClient'
+import { getOidcClient, hasRequiredRole, organizationAliases } from '@/lib/auth/oidcClient'
 import { completeLogin, safeReturnTo, startLogin } from '@/lib/auth/oidcLogin'
 import { decryptSecret } from '@/lib/auth/secretBox'
 import { hashToken } from '@/lib/auth/tokens'
 import { getDrizzleDb } from '@/lib/db'
+import { syncOidcMemberships } from '@/lib/memberships'
 import config from '@/payload.config'
 
 import { startOidcMock, type MockUser, type OidcMock } from '../helpers/oidcMock'
@@ -48,6 +49,9 @@ const login = async (user: MockUser, returnTo: string | null = null) => {
   const { search, flowCookie } = await callbackFor(user, returnTo)
   return completeLogin(req, search, flowCookie)
 }
+
+const getDashboardAccount = async (...args: Parameters<typeof getDashboardAccess>) =>
+  (await getDashboardAccess(...args))?.account ?? null
 
 const verified = (name: string, extra: Partial<MockUser> = {}): MockUser => ({
   sub: sub(name),
@@ -296,14 +300,14 @@ describe('OIDC sign-in', () => {
       const params = new URLSearchParams(search)
       params.set('state', 'forged')
       const result = await completeLogin(req, `?${params}`, flowCookie)
-      expect(result).toMatchObject({ ok: false, error: 'state', lang: 'fr' })
+      expect(result).toMatchObject({ ok: false, error: 'state', returnTo: '/fr/dashboard' })
       await expectNoAccount(sub('state'))
     })
 
     it('rejects a missing flow cookie', async () => {
       const { search } = await callbackFor(verified('nocookie'))
       const result = await completeLogin(req, search, undefined)
-      expect(result).toMatchObject({ ok: false, error: 'state', lang: 'fr' })
+      expect(result).toMatchObject({ ok: false, error: 'state', returnTo: '/fr/dashboard' })
       await expectNoAccount(sub('nocookie'))
     })
 
@@ -366,7 +370,7 @@ describe('OIDC sign-in', () => {
     it('maps a provider access_denied to access-denied, even without a flow cookie', async () => {
       await callbackFor(verified('denied'))
       const result = await completeLogin(req, '?error=access_denied&state=s', undefined)
-      expect(result).toMatchObject({ ok: false, error: 'access-denied', lang: 'fr' })
+      expect(result).toMatchObject({ ok: false, error: 'access-denied', returnTo: '/fr/dashboard' })
       await expectNoAccount(sub('denied'))
     })
 
@@ -384,7 +388,7 @@ describe('OIDC sign-in', () => {
     expect(hasRequiredRole('not-a-jwt', { ...oidc, requiredRole: null })).toBe(true)
   })
 
-  describe('getDashboardAccount', () => {
+  describe('getDashboardAccess', () => {
     const expireAccessToken = (id: number, value: string | null = new Date(0).toISOString()) =>
       payload.update({
         collection: 'account-sessions',
@@ -480,6 +484,145 @@ describe('OIDC sign-in', () => {
       )
       await expireAccessToken(session.id)
       expect(await getDashboardAccount(payload, headers)).toMatchObject({ id: account.id })
+    })
+  })
+
+  describe('organizationAliases', () => {
+    const token = (claims: Record<string, unknown>) =>
+      `${btoa('{"alg":"none"}')}.${btoa(JSON.stringify(claims))}.`
+
+    it.each([
+      [{ organization: ['a', 'b'] }, ['a', 'b']],
+      [{ organization: { a: { id: '1' }, b: {} } }, ['a', 'b']],
+      [{ organization: ['a', null, '', 3] }, ['a']],
+      [{ organization: 'a' }, []],
+      [{}, []],
+    ])('reads %j', (claims, aliases) => {
+      expect(organizationAliases(token(claims))).toEqual(aliases)
+    })
+
+    it('reads nothing from a malformed token', () => {
+      expect(organizationAliases('x')).toEqual([])
+    })
+  })
+
+  describe('memberships', () => {
+    const slug = (name: string) => `oidc-${run}-${name}`
+    const createOrganization = (name: string) =>
+      payload.create({ collection: 'organizations', data: { name: slug(name), slug: slug(name) } })
+    const slugsFor = async (headers: Headers) =>
+      (await getDashboardAccess(payload, headers))?.organizations.map((o) => o.slug)
+    const membershipsOf = async (account: number) =>
+      (
+        await payload.find({
+          collection: 'memberships',
+          where: { account: { equals: account } },
+          depth: 0,
+        })
+      ).docs.map(({ organization, source }) => ({ organization, source }))
+
+    let a: number
+    let b: number
+    beforeAll(async () => {
+      a = (await createOrganization('a')).id
+      b = (await createOrganization('b')).id
+    })
+    afterAll(() =>
+      payload.delete({
+        collection: 'organizations',
+        where: { slug: { contains: `oidc-${run}-` } },
+      }),
+    )
+
+    it('gives no organization to someone who only signed in', async () => {
+      const { headers } = await signIn('ms-none')
+      expect(await slugsFor(headers)).toEqual([])
+    })
+
+    it("follows the provider's list, ignoring organizations unknown here", async () => {
+      const { account, headers } = await signIn('ms-sync', {
+        organizations: [slug('a'), 'unknown-org'],
+      })
+      expect(await slugsFor(headers)).toEqual([slug('a')])
+
+      await signIn('ms-sync', { organizations: [slug('b')] })
+      expect(await membershipsOf(account.id)).toEqual([{ organization: b, source: 'oidc' }])
+      expect(
+        await payload.count({
+          collection: 'organizations',
+          where: { slug: { equals: 'unknown-org' } },
+        }),
+      ).toEqual({ totalDocs: 0 })
+    })
+
+    it('counts them only in a session from the provider', async () => {
+      const { account, headers } = await signIn('ms-link', { organizations: [slug('a')] })
+      expect(await slugsFor(headers)).toEqual([slug('a')])
+      expect(await slugsFor(await signedInHeaders(req, account.id))).toEqual([])
+    })
+
+    it('never touches the one an admin gave, and lists an organization once', async () => {
+      const { account, headers } = await signIn('ms-admin', { organizations: [slug('a')] })
+      // No source given: what the admin panel sends by default.
+      await payload.create({
+        collection: 'memberships',
+        data: { account: account.id, organization: a } as {
+          account: number
+          organization: number
+          source: 'admin'
+        },
+      })
+      expect(await slugsFor(headers)).toEqual([slug('a')])
+
+      await signIn('ms-admin', { organizations: [] })
+      expect(await membershipsOf(account.id)).toEqual([{ organization: a, source: 'admin' }])
+      expect(await slugsFor(await signedInHeaders(req, account.id))).toEqual([slug('a')])
+    })
+
+    it('removes one lost at the provider at the next refresh', async () => {
+      const { user, account, session, headers } = await signIn('ms-refresh', {
+        organizations: [slug('a'), slug('b')],
+      })
+      mock.setUser({ ...user, organizations: [slug('b')] })
+      await payload.update({
+        collection: 'account-sessions',
+        id: session.id,
+        data: { accessTokenExpiresAt: null },
+      })
+      expect(await slugsFor(headers)).toEqual([slug('b')])
+      expect(await membershipsOf(account.id)).toEqual([{ organization: b, source: 'oidc' }])
+    })
+
+    it('two sign-ins at once add it once', async () => {
+      const { account } = await signIn('ms-race')
+      await Promise.all(
+        Array.from({ length: 4 }, () => syncOidcMemberships(payload, account.id, [slug('a')])),
+      )
+      expect(await membershipsOf(account.id)).toEqual([{ organization: a, source: 'oidc' }])
+    })
+
+    it('without the setting, asks for no organization and gives no right', async () => {
+      const oidc = requireOidcConfig()
+      const { headers } = await signIn('ms-off', { organizations: [slug('a')] })
+      oidc.syncMemberships = false
+      try {
+        const { redirectUrl } = await startLogin(payload, null)
+        expect(new URL(redirectUrl).searchParams.get('scope')).toBe('openid email profile')
+        expect(await slugsFor(headers)).toEqual([])
+        const other = await signIn('ms-off-other', { organizations: [slug('a')] })
+        expect(await membershipsOf(other.account.id)).toEqual([])
+      } finally {
+        oidc.syncMemberships = true
+      }
+    })
+
+    it('goes away with its account or its organization', async () => {
+      const gone = await createOrganization('gone')
+      const { account } = await signIn('ms-gone', { organizations: [slug('gone'), slug('a')] })
+      await payload.delete({ collection: 'organizations', id: gone.id })
+      expect(await membershipsOf(account.id)).toEqual([{ organization: a, source: 'oidc' }])
+      await payload.delete({ collection: 'accounts', id: account.id })
+      expect(await membershipsOf(account.id)).toEqual([])
     })
   })
 
@@ -622,8 +765,7 @@ describe('OIDC sign-in', () => {
       expect(response.status).toBe(302)
       const location = new URL(response.headers.get('location')!)
       expect(location.origin).toBe(mock.issuer)
-      // Nothing Keycloak-specific: an unknown scope makes other providers refuse.
-      expect(location.searchParams.get('scope')).toBe('openid email profile')
+      expect(location.searchParams.get('scope')).toBe('openid email profile organization:*')
       expect(location.searchParams.get('redirect_uri')).toBe(
         'http://localhost:3000/api/accounts/oidc/callback',
       )
@@ -660,7 +802,7 @@ describe('OIDC sign-in', () => {
       const response = await callback(search, before.get('Cookie')!)
 
       expect(response.status).toBe(302)
-      expect(response.headers.get('location')).toBe('/fr/dashboard/login?error=state')
+      expect(response.headers.get('location')).toBe('/fr/connexion?next=dashboard&error=state')
       expect(response.headers.getSetCookie()).toHaveLength(1)
       expect(await findBySubject(sub('ep-error'))).toHaveLength(0)
       expect((await getAccount(payload, before))?.id).toBe(citizen.id)

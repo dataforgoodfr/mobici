@@ -52,9 +52,12 @@ export const Accounts: CollectionConfig = {
         }
       },
     ],
-    // `account-sessions.account` is required, so the foreign key alone would
-    // refuse the delete.
-    beforeDelete: [({ id, req }) => deleteAllAccountSessions(req, id)],
+    // `account` is required on both, so the foreign keys alone would refuse the delete.
+    beforeDelete: [
+      ({ id, req }) => deleteAllAccountSessions(req, id),
+      ({ id, req }) =>
+        req.payload.delete({ collection: 'memberships', where: { account: { equals: id } }, req }),
+    ],
   },
   fields: [
     {

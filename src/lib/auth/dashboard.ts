@@ -3,19 +3,20 @@ import type { Payload } from 'payload'
 import { getAuthConfig } from '@/lib/auth/config'
 import { isOidcSessionAlive } from '@/lib/auth/oidcSession'
 import { findSession, readSessionToken } from '@/lib/auth/session'
+import { listManagedOrganizations, type ManagedOrganization } from '@/lib/memberships'
 import type { Account } from '@/payload-types'
 
 /**
- * The account allowed into the dashboard, or `null`. Stricter than `getAccount()`: it
- * checks how the person signed in, and asks the provider again when they came from it.
- * It says nothing of their rights on an organization.
+ * Who is in the dashboard and what they may act for, or `null` if they must sign in.
+ * Stricter than `getAccount()`: it checks how the person signed in, and asks the
+ * provider again when they came from it. `organizations` is empty for a mere citizen.
  *
  * Kept out of `getAccount()` so that public pages never wait for the provider.
  */
-export const getDashboardAccount = async (
+export const getDashboardAccess = async (
   payload: Payload,
   headers: Headers,
-): Promise<Account | null> => {
+): Promise<{ account: Account; organizations: ManagedOrganization[] } | null> => {
   const token = readSessionToken(headers)
   const session = token ? await findSession(payload, token) : null
   if (!session) return null
@@ -24,5 +25,10 @@ export const getDashboardAccount = async (
     session.method === 'oidc'
       ? await isOidcSessionAlive(payload, session)
       : !getAuthConfig().dashboardRequiresOidc
-  return allowed ? session.account : null
+  if (!allowed) return null
+
+  return {
+    account: session.account,
+    organizations: await listManagedOrganizations(payload, session),
+  }
 }

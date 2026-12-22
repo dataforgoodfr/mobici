@@ -2,7 +2,7 @@ import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { AuthConfig } from '@/lib/auth/config'
-import { getDashboardAccount } from '@/lib/auth/dashboard'
+import { getDashboardAccess } from '@/lib/auth/dashboard'
 import { consumeMagicLink } from '@/lib/auth/magicLink'
 import { accountSessionCookie, createAccountSession } from '@/lib/auth/session'
 import { getAccount } from '@/lib/auth/account'
@@ -17,6 +17,9 @@ vi.mock('@/lib/auth/config', async (original) => ({
   ...(await original<typeof import('@/lib/auth/config')>()),
   getAuthConfig: () => auth,
 }))
+
+const getDashboardAccount = async (...args: Parameters<typeof getDashboardAccess>) =>
+  (await getDashboardAccess(...args))?.account ?? null
 
 let payload: Payload
 let accountId: number

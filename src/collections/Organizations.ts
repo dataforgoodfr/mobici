@@ -19,6 +19,17 @@ export const Organizations: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  hooks: {
+    // `memberships.organization` is required, so the foreign key alone would refuse.
+    beforeDelete: [
+      ({ id, req }) =>
+        req.payload.delete({
+          collection: 'memberships',
+          where: { organization: { equals: id } },
+          req,
+        }),
+    ],
+  },
   fields: [
     {
       name: 'name',

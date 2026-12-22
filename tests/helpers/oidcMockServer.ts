@@ -9,6 +9,7 @@ mock.setUser({
   name: 'Camille Martin',
   given_name: 'Camille',
   roles: ['access'],
+  organizations: ['e2e-oidc-org', 'e2e-unknown-org'],
   sid: 'e2e-sid',
 })
 

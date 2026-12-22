@@ -24,8 +24,8 @@
 - `/:lang/:organization` : organization page and its mobilisations.
 - `/:lang/:organization/:slug` : a mobilisation, either type. Self-contained and shareable.
 - `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
-- `/:lang/dashboard` : for the people who run campaigns. Any account gets in for now, and only sees who it is signed in as.
-- `/:lang/dashboard/login` : the ways to sign in, and why the last try was refused. Never goes to the provider by itself, a refusal would loop.
+- `/:lang/connexion` : the sign-in page, for everyone; `?next=dashboard` lands there afterwards. Also says why an OIDC sign-in was refused, so it never goes to the provider by itself: it would loop.
+- `/:lang/dashboard` : for the people who run campaigns. Any account gets in, and sees the organizations it has a membership in.
 - `/admin` : Payload admin panel.
 - `/api/*` : Payload REST API. `/api/graphql` for GraphQL.
 - `/api/petitions/:id/recent-signatures` : custom endpoint returning only pseudo + city + date, so `petition-signatures` can stay admin-only and never expose citizen emails.
@@ -48,6 +48,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - `interpellation-submissions` : one declared « j'ai interpellé ».
 - `petition-signatures` : one signature.
 - `accounts` : the people using the public site. Submissions and signatures point at one through `citizen`, the person's role in that action.
+- `memberships` : an account's right to run an organization's campaigns, and who gave it (`source`: `admin` or `oidc`).
 - `account-sessions` : one signed-in device; deleting the row signs it out. Server-only.
 - `magic-links` : pending token + the action to perform when it is confirmed. Server-only.
 - `admins` : platform administrators.
@@ -84,9 +85,11 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **Every way to sign in follows the same steps** (`consumeMagicLink()` is the example) : prove who you are, find the account (`account.ts`), open the session (`session.ts`), write what was pending (`pendingAction.ts`). A new method only replaces the first step.
 - **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
 - **`account-sessions.method` records how the person signed in**, so a page can require a given method.
-- **OIDC is optional and never the only way in by default** (`src/lib/auth/config.ts`, the only reader of its variables) : an installation without a provider must work fully with magic links. `DASHBOARD_REQUIRE_OIDC` closes the dashboard to them. Half a configuration refuses to start; an unreachable provider does not. Nothing may assume Keycloak: its client role is an optional setting, and no scope of its own is requested.
+- **OIDC is optional and never the only way in by default** (`src/lib/auth/config.ts`, the only reader of its variables) : an installation without a provider must work fully with magic links. `DASHBOARD_REQUIRE_OIDC` closes the dashboard to them. Half a configuration refuses to start; an unreachable provider does not. Nothing may assume Keycloak: its client role is an optional setting, and its own scope is only requested for `OIDC_SYNC_MEMBERSHIPS`.
 - **An OIDC identity is `(oidcIssuer, oidcSubject)` on the account, never its email** (`findOrCreateOidcAccount()`) : a verified email serves once, to join the account that has it. An account linked to another identity is refused, and a later change of email at the provider is ignored.
-- **Read the dashboard's account with `getDashboardAccount()`, everything else with `getAccount()`** : the first asks the provider again when the access token has expired, and ends the session if it refuses or the required role is gone. Public pages must not wait for the provider, so there a disabled person stays signed in until the session ends (12 h at most).
+- **Read the dashboard's account with `getDashboardAccess()`, everything else with `getAccount()`** : the first asks the provider again when the access token has expired, and ends the session if it refuses or the required role is gone. Public pages must not wait for the provider, so there a disabled person stays signed in until the session ends (12 h at most).
+- **Signing in gives no right, a membership does** (`src/lib/memberships.ts`) : an admin adds it, or the provider when `OIDC_SYNC_MEMBERSHIPS` is on. It is off by default, since a provider may be open to anyone.
+- **An « oidc » membership only counts in an OIDC session** : someone removed at the provider would otherwise keep their rights through a magic link. The sync never touches the ones an admin gave.
 - **`accessTokenExpiresAt` doubles as the refresh lock** (`claimRefresh()`) : parallel requests must not refresh twice, a provider that rotates refresh tokens would refuse the second and end a valid session.
 - **An OIDC sign-in uses the first name as the pseudo** : it is public on signed petitions, so the full name is never stored.
 - **Accounts are admin-only through Payload's API** : the public site goes through our own endpoints. A changed email becomes unverified and closes the account's sessions (hooks in `Accounts.ts`).

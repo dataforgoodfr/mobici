@@ -5,6 +5,8 @@ export type OidcConfig = {
   clientId: string
   clientSecret: string
   requiredRole: string | null
+  /** Whether the provider's organizations give rights here (`src/lib/memberships.ts`). */
+  syncMemberships: boolean
   redirectUri: string
   postLogoutRedirectUri: string
 }
@@ -30,9 +32,14 @@ export const parseAuthConfig = (
   serverURL: string,
 ): AuthConfig => {
   const dashboardRequiresOidc = readBoolean('DASHBOARD_REQUIRE_OIDC', env.DASHBOARD_REQUIRE_OIDC)
+  const syncMemberships = readBoolean('OIDC_SYNC_MEMBERSHIPS', env.OIDC_SYNC_MEMBERSHIPS)
 
   const missing = REQUIRED.filter((name) => !env[name])
-  const wanted = dashboardRequiresOidc || env.OIDC_REQUIRED_ROLE || missing.length < REQUIRED.length
+  const wanted =
+    dashboardRequiresOidc ||
+    syncMemberships ||
+    env.OIDC_REQUIRED_ROLE ||
+    missing.length < REQUIRED.length
   if (!wanted) return { oidc: null, dashboardRequiresOidc }
   if (missing.length > 0) throw new Error(`Signing in with OIDC requires ${missing.join(', ')}.`)
 
@@ -43,6 +50,7 @@ export const parseAuthConfig = (
       clientId: env.OIDC_CLIENT_ID!,
       clientSecret: env.OIDC_CLIENT_SECRET!,
       requiredRole: env.OIDC_REQUIRED_ROLE || null,
+      syncMemberships,
       redirectUri: `${serverURL}/api/accounts/oidc/callback`,
       postLogoutRedirectUri: `${serverURL}/`,
     },

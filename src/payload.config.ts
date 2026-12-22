@@ -15,6 +15,7 @@ import { CampaignTargets } from './collections/CampaignTargets'
 import { InterpellationSubmissions } from './collections/InterpellationSubmissions'
 import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Accounts } from './collections/Accounts'
+import { Memberships } from './collections/Memberships'
 import { AccountSessions } from './collections/AccountSessions'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
@@ -53,6 +54,7 @@ export default buildConfig({
     PetitionSignatures,
     Accounts,
     AccountSessions,
+    Memberships,
     MagicLinks,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and

@@ -5,18 +5,18 @@ import type { Payload, PayloadRequest } from 'payload'
 import { findOrCreateOidcAccount } from '@/lib/auth/account'
 import { requireOidcConfig } from '@/lib/auth/config'
 import { authCookie } from '@/lib/auth/cookies'
-import { getOidcClient, hasRequiredRole } from '@/lib/auth/oidcClient'
+import { getOidcClient, hasRequiredRole, organizationAliases } from '@/lib/auth/oidcClient'
 import { OIDC_SESSION_TTL_SECONDS, oidcSessionData } from '@/lib/auth/oidcSession'
 import { createAccountSession } from '@/lib/auth/session'
 import { MAX_PSEUDO_LENGTH } from '@/lib/limits'
-import { isLocale, type Locale } from '@/lib/locale'
+import { syncOidcMemberships } from '@/lib/memberships'
 
 export type LoginErrorCode =
   'provider' | 'state' | 'email-missing' | 'email-unverified' | 'access-denied' | 'email-conflict'
 
 type LoginResult =
   | { ok: true; returnTo: string; sessionToken: string }
-  | { ok: false; error: LoginErrorCode; lang: Locale }
+  | { ok: false; error: LoginErrorCode; returnTo: string }
 
 type Flow = { state: string; nonce: string; codeVerifier: string; returnTo: string }
 
@@ -64,7 +64,8 @@ export const startLogin = async (
 
   const redirectUrl = oidcClient.buildAuthorizationUrl(client, {
     redirect_uri: oidc.redirectUri,
-    scope: 'openid email profile',
+    // `organization:*` lists them all, but a provider that does not know a scope refuses.
+    scope: `openid email profile${oidc.syncMemberships ? ' organization:*' : ''}`,
     state,
     nonce,
     code_challenge: await oidcClient.calculatePKCECodeChallenge(codeVerifier),
@@ -99,15 +100,6 @@ const readFlow = async (secret: string, token: string | undefined): Promise<Flow
   }
 }
 
-/** Where to send someone to sign in with the provider and come back to the dashboard. */
-export const oidcLoginPath = (lang: Locale): string =>
-  `/api/accounts/oidc/authorize?returnTo=${encodeURIComponent(`/${lang}/dashboard`)}`
-
-export const langOf = (returnTo: string | undefined): Locale => {
-  const segment = returnTo?.split(/[/?#]/)[1] ?? ''
-  return isLocale(segment) ? segment : 'fr'
-}
-
 /**
  * A first name, never the full one: a pseudo is public on every petition signed.
  * Only used when the sign-in creates the account.
@@ -130,13 +122,13 @@ export const completeLogin = async (
   const { payload } = req
   const params = new URLSearchParams(search)
   const flow = await readFlow(payload.secret, flowCookieValue)
-  const lang = langOf(flow?.returnTo)
+  const returnTo = flow?.returnTo ?? DEFAULT_RETURN_TO
 
   const refuse = (error: LoginErrorCode, detail: string): LoginResult => {
     const message = `OIDC sign-in refused (${error}): ${detail}`
     if (error === 'provider') payload.logger.error(message)
     else payload.logger.warn(message)
-    return { ok: false, error, lang }
+    return { ok: false, error, returnTo }
   }
 
   const providerError = params.get('error')
@@ -189,6 +181,10 @@ export const completeLogin = async (
       return refuse('email-conflict', `email linked to another identity (subject ${claims.sub})`)
     }
 
+    if (oidc.syncMemberships) {
+      await syncOidcMemberships(payload, account.id, organizationAliases(tokens.access_token))
+    }
+
     const sessionToken = await createAccountSession(req, account.id, 'oidc', {
       lifetime: OIDC_SESSION_TTL_SECONDS,
       oidc: {
@@ -196,7 +192,7 @@ export const completeLogin = async (
         ...oidcSessionData(tokens, payload.secret),
       },
     })
-    return { ok: true, returnTo: flow.returnTo, sessionToken }
+    return { ok: true, returnTo, sessionToken }
   } catch (error) {
     return refuse('provider', error instanceof Error ? error.message : 'unexpected error')
   }

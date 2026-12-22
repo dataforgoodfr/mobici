@@ -33,7 +33,7 @@ export const requiredInDefaultLocale =
     return true
   }
 
-export const RESERVED_ORGANIZATION_SLUGS = ['dashboard']
+export const RESERVED_ORGANIZATION_SLUGS = ['dashboard', 'connexion']
 
 // A custom `validate` replaces Payload's default one, so `required` and length checks run here.
 // Typed loosely so it fits `slugField`'s `TextField` union, `hasMany` branch included.

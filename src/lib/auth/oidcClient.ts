@@ -44,3 +44,18 @@ export const hasRequiredRole = (
     return false
   }
 }
+
+/** The `organization` claim, Keycloak's: a list of aliases, or an object keyed by them. */
+export const organizationAliases = (accessToken: string): string[] => {
+  try {
+    const { organization } = decodeJwt(accessToken)
+    const aliases: unknown[] = Array.isArray(organization)
+      ? organization
+      : organization && typeof organization === 'object'
+        ? Object.keys(organization)
+        : []
+    return aliases.filter((alias): alias is string => typeof alias === 'string' && alias !== '')
+  } catch {
+    return []
+  }
+}

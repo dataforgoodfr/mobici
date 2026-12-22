@@ -32,6 +32,7 @@ Object.assign(process.env, {
   OIDC_CLIENT_ID: 'mobici',
   OIDC_CLIENT_SECRET: 'test-secret',
   OIDC_REQUIRED_ROLE: 'access',
+  OIDC_SYNC_MEMBERSHIPS: 'true',
   DASHBOARD_REQUIRE_OIDC: '',
   PAYLOAD_PUBLIC_SERVER_URL: 'http://localhost:3000',
 })

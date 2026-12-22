@@ -29,6 +29,7 @@ describe('parseAuthConfig', () => {
         clientId: 'mobici',
         clientSecret: 'secret',
         requiredRole: null,
+        syncMemberships: false,
         redirectUri: 'https://mobici.example.org/api/accounts/oidc/callback',
         postLogoutRedirectUri: 'https://mobici.example.org/',
       },
@@ -42,12 +43,16 @@ describe('parseAuthConfig', () => {
     },
   )
 
-  it.each(['DASHBOARD_REQUIRE_OIDC', 'OIDC_REQUIRED_ROLE'])(
+  it.each(['DASHBOARD_REQUIRE_OIDC', 'OIDC_REQUIRED_ROLE', 'OIDC_SYNC_MEMBERSHIPS'])(
     'refuses %s without a provider, rather than ignore it',
     (name) => {
       expect(() => parse({ [name]: 'true' })).toThrow(/OIDC_ISSUER/)
     },
   )
+
+  it('trusts the provider with memberships only when told to', () => {
+    expect(parse({ ...oidcEnv, OIDC_SYNC_MEMBERSHIPS: 'true' }).oidc?.syncMemberships).toBe(true)
+  })
 
   it('reads DASHBOARD_REQUIRE_OIDC, and refuses anything but true or false', () => {
     expect(parse({ ...oidcEnv, DASHBOARD_REQUIRE_OIDC: 'true' }).dashboardRequiresOidc).toBe(true)

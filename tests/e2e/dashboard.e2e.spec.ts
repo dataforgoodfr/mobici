@@ -13,7 +13,7 @@ const admin = { email: `e2e-dashboard-admin-${run}@example.com`, password: 'test
 
 const signInWithProvider = async (page: Page) => {
   await page.goto('/fr/dashboard')
-  await expect(page).toHaveURL('/fr/dashboard/login', { timeout: 30000 })
+  await expect(page).toHaveURL('/fr/connexion?next=dashboard', { timeout: 30000 })
   await page.getByRole('link', { name: 'Se connecter par SSO' }).click()
   await expect(page).toHaveURL('/fr/dashboard', { timeout: 30000 })
   await expect(page.getByText(`Connecté·e en tant que Camille (${oidcEmail})`)).toBeVisible()
@@ -25,11 +25,21 @@ test.describe('Dashboard', () => {
     const where = { email: { in: [oidcEmail, linkEmail] } }
     await payload.delete({ collection: 'accounts', where })
     await payload.delete({ collection: 'magic-links', where })
+    await payload.delete({
+      collection: 'organizations',
+      where: { slug: { equals: 'e2e-oidc-org' } },
+    })
   }
 
   test.beforeAll(async () => {
     await removeAccounts()
-    await (await getPayload({ config })).create({ collection: 'admins', data: admin })
+    const payload = await getPayload({ config })
+    await payload.create({ collection: 'admins', data: admin })
+    // The mock's user belongs to it.
+    await payload.create({
+      collection: 'organizations',
+      data: { name: 'Les Amis du vélo', slug: 'e2e-oidc-org' },
+    })
   })
 
   test.afterAll(async () => {
@@ -40,6 +50,8 @@ test.describe('Dashboard', () => {
 
   test('signs in through the provider, and out of both', async ({ page, baseURL }) => {
     await signInWithProvider(page)
+    const organizations = page.getByRole('list', { name: 'Tes organisations' })
+    await expect(organizations.getByRole('listitem')).toHaveText(['Les Amis du vélo'])
 
     // One account for the whole site: the public header knows them too.
     await page.goto('/fr')
@@ -56,7 +68,7 @@ test.describe('Dashboard', () => {
   })
 
   test('signs in with a magic link, which lands on the dashboard', async ({ page }) => {
-    await page.goto('/fr/dashboard/login')
+    await page.goto('/fr/connexion?next=dashboard')
     await page.getByPlaceholder('prenom@email.fr').fill(linkEmail)
     await page.getByPlaceholder("Comment tu veux qu'on t'appelle").fill(linkPseudo)
     const requested = page.waitForResponse('**/api/accounts/magic-link')
@@ -71,17 +83,18 @@ test.describe('Dashboard', () => {
     await expect(
       page.getByText(`Connecté·e en tant que ${linkPseudo} (${linkEmail})`),
     ).toBeVisible()
+    await expect(page.getByText('rattaché à aucune organisation')).toBeVisible()
   })
 
   test('shows why a sign-in was refused, and stays there', async ({ page }) => {
-    await page.goto('/fr/dashboard/login?error=access-denied')
+    await page.goto('/fr/connexion?next=dashboard&error=access-denied')
     await expect(page.getByText("Ton compte n'a pas accès à mobici.")).toBeVisible({
       timeout: 30000,
     })
     await page.waitForTimeout(1000)
-    await expect(page).toHaveURL('/fr/dashboard/login?error=access-denied')
+    await expect(page).toHaveURL('/fr/connexion?next=dashboard&error=access-denied')
 
-    await page.goto('/fr/dashboard/login?error=nope')
+    await page.goto('/fr/connexion?next=dashboard&error=nope')
     await expect(page.getByText('Une erreur est survenue pendant la connexion.')).toBeVisible()
   })
 

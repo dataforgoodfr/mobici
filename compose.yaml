@@ -34,6 +34,7 @@ services:
       OIDC_CLIENT_ID: ''
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       OIDC_REQUIRED_ROLE: ''
+      OIDC_SYNC_MEMBERSHIPS: 'false'
       DASHBOARD_REQUIRE_OIDC: 'false'
     depends_on:
       postgres:

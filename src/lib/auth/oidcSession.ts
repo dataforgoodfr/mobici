@@ -3,10 +3,11 @@ import * as oidcClient from 'openid-client'
 import { NotFound, type Payload } from 'payload'
 
 import { getAuthConfig, requireOidcConfig } from '@/lib/auth/config'
-import { getOidcClient, hasRequiredRole } from '@/lib/auth/oidcClient'
+import { getOidcClient, hasRequiredRole, organizationAliases } from '@/lib/auth/oidcClient'
 import { decryptSecret, encryptSecret } from '@/lib/auth/secretBox'
 import { deleteSessions, type OidcSessionData } from '@/lib/auth/session'
 import { getDrizzleDb } from '@/lib/db'
+import { syncOidcMemberships } from '@/lib/memberships'
 import type { AccountSession } from '@/payload-types'
 
 /** Much shorter than a magic-link session: the provider decides who may come back. */
@@ -57,7 +58,8 @@ const refresh = async (
     decryptSecret(sealedRefreshToken, payload.secret),
   )
 
-  if (!hasRequiredRole(tokens.access_token, requireOidcConfig())) {
+  const oidc = requireOidcConfig()
+  if (!hasRequiredRole(tokens.access_token, oidc)) {
     payload.logger.warn(`OIDC session ${session.id} revoked: required role missing`)
     await deleteSessions(payload, { id: { equals: session.id } })
     return false
@@ -68,6 +70,10 @@ const refresh = async (
     id: session.id,
     data: oidcSessionData(tokens, payload.secret),
   })
+  if (oidc.syncMemberships) {
+    const accountId = typeof session.account === 'object' ? session.account.id : session.account
+    await syncOidcMemberships(payload, accountId, organizationAliases(tokens.access_token))
+  }
   return true
 }
 

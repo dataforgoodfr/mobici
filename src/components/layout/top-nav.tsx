@@ -6,6 +6,7 @@ import { AccountMenu } from '@/components/auth/account-menu'
 import { LoginModal } from '@/components/auth/login-modal'
 import { Logo } from '@/components/brand/logo'
 import { getAccount, toAccountIdentity } from '@/lib/auth/account'
+import { dashboardPath } from '@/lib/auth/loginPaths'
 import type { Locale } from '@/lib/locale'
 import { cn } from '@/lib/utils'
 import config from '@payload-config'
@@ -20,6 +21,15 @@ import config from '@payload-config'
 export async function TopNav({ lang }: { lang: Locale }) {
   const payload = await getPayload({ config })
   const account = await getAccount(payload, await headers())
+  // Only decides whether to show a link: the dashboard checks the rights itself.
+  const runsCampaigns =
+    account !== null &&
+    (
+      await payload.count({
+        collection: 'memberships',
+        where: { account: { equals: account.id } },
+      })
+    ).totalDocs > 0
 
   return (
     <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper">
@@ -38,9 +48,7 @@ export async function TopNav({ lang }: { lang: Locale }) {
           {account ? (
             <AccountMenu
               account={toAccountIdentity(account)}
-              // Until memberships exist, having come through the provider is the only
-              // sign that someone runs campaigns.
-              dashboardHref={account.oidcSubject ? `/${lang}/dashboard` : undefined}
+              dashboardHref={runsCampaigns ? dashboardPath(lang) : undefined}
             />
           ) : (
             <LoginModal lang={lang} />

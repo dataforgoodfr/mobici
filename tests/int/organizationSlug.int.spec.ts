@@ -18,7 +18,7 @@ describe('reserved organization slugs', () => {
     })
   })
 
-  it.each(['dashboard', 'Dashboard'])('rejects "%s"', async (slug) => {
+  it.each(['dashboard', 'Dashboard', 'connexion'])('rejects "%s"', async (slug) => {
     await expect(
       payload.create({
         collection: 'organizations',

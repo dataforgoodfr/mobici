@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 
-/** Asks for a sign-in link. Shared by the header's modal and the dashboard's login page. */
+/** Asks for a sign-in link. Shared by the header's modal and the sign-in page. */
 export function LoginForm({
   lang,
   dashboard,

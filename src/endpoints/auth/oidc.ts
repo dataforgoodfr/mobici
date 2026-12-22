@@ -1,12 +1,12 @@
 import { parseCookies, type Endpoint, type PayloadRequest } from 'payload'
 
 import { getAuthConfig } from '@/lib/auth/config'
+import { loginPath } from '@/lib/auth/loginPaths'
 import { backchannelLogout } from '@/lib/auth/oidcBackchannel'
 import {
   clearFlowCookie,
   completeLogin,
   FLOW_COOKIE,
-  langOf,
   safeReturnTo,
   startLogin,
 } from '@/lib/auth/oidcLogin'
@@ -37,7 +37,7 @@ const authorize: Handler = async (req) => {
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'unknown error'
     req.payload.logger.error(`OIDC sign-in could not start: ${detail}`)
-    return redirect(`/${langOf(safeReturnTo(returnTo))}/dashboard/login?error=provider`, [])
+    return redirect(loginPath(safeReturnTo(returnTo), 'provider'), [])
   }
 }
 
@@ -45,7 +45,7 @@ const callback: Handler = async (req) => {
   const { search } = new URL(req.url ?? '', 'http://localhost')
   const result = await completeLogin(req, search, parseCookies(req.headers).get(FLOW_COOKIE))
   if (!result.ok) {
-    return redirect(`/${result.lang}/dashboard/login?error=${result.error}`, [clearFlowCookie()])
+    return redirect(loginPath(result.returnTo, result.error), [clearFlowCookie()])
   }
 
   await revokePreviousSession(req)
