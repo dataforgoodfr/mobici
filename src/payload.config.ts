@@ -15,6 +15,7 @@ import { CampaignTargets } from './collections/CampaignTargets'
 import { InterpellationSubmissions } from './collections/InterpellationSubmissions'
 import { PetitionSignatures } from './collections/PetitionSignatures'
 import { Accounts } from './collections/Accounts'
+import { Memberships } from './collections/Memberships'
 import { AccountSessions } from './collections/AccountSessions'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
@@ -53,6 +54,7 @@ export default buildConfig({
     PetitionSignatures,
     Accounts,
     AccountSessions,
+    Memberships,
     MagicLinks,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and
@@ -70,6 +72,8 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
+      // Only set by the int tests (`vitest.setup.ts`). Unset: pg's default of 10.
+      max: Number(process.env.DATABASE_POOL_MAX) || undefined,
     },
     // Runs any pending migrations at payload.init() when push is off (i.e.
     // in production — push stays on by default in dev).

@@ -1,10 +1,16 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, TextField } from 'payload'
 
 import { isAdmin } from '@/access'
 import { logoutAccount } from '@/endpoints/auth/session'
 import { confirmMagicLink, requestMagicLink } from '@/endpoints/auth/magicLink'
+import { oidcEndpoints } from '@/endpoints/auth/oidc'
 import { deleteAllAccountSessions } from '@/lib/auth/session'
 import { MAX_PSEUDO_LENGTH } from '@/lib/limits'
+
+// A cleared input is stored as '', and two of those would break the unique index.
+const emptyToNull: NonNullable<TextField['hooks']> = {
+  beforeValidate: [({ value }) => (typeof value === 'string' ? value.trim() || null : value)],
+}
 
 /**
  * The people using the public site. One row per person, whatever they do there.
@@ -17,7 +23,9 @@ import { MAX_PSEUDO_LENGTH } from '@/lib/limits'
 export const Accounts: CollectionConfig = {
   slug: 'accounts',
   labels: { singular: 'Account', plural: 'Accounts' },
-  endpoints: [requestMagicLink, confirmMagicLink, logoutAccount],
+  endpoints: [requestMagicLink, confirmMagicLink, logoutAccount, ...oidcEndpoints],
+  // Postgres ignores rows where either is null, so accounts without OIDC never collide.
+  indexes: [{ fields: ['oidcIssuer', 'oidcSubject'], unique: true }],
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'pseudo', 'emailVerified', 'createdAt'],
@@ -44,9 +52,12 @@ export const Accounts: CollectionConfig = {
         }
       },
     ],
-    // `account-sessions.account` is required, so the foreign key alone would
-    // refuse the delete.
-    beforeDelete: [({ id, req }) => deleteAllAccountSessions(req, id)],
+    // `account` is required on both, so the foreign keys alone would refuse the delete.
+    beforeDelete: [
+      ({ id, req }) => deleteAllAccountSessions(req, id),
+      ({ id, req }) =>
+        req.payload.delete({ collection: 'memberships', where: { account: { equals: id } }, req }),
+    ],
   },
   fields: [
     {
@@ -75,7 +86,22 @@ export const Accounts: CollectionConfig = {
       access: { update: () => false },
       admin: {
         readOnly: true,
-        description: 'Set automatically when a magic link is clicked.',
+        description: 'Set automatically when a magic link is confirmed, or by an OIDC sign-in.',
+      },
+    },
+    {
+      name: 'oidcIssuer',
+      type: 'text',
+      hooks: emptyToNull,
+      admin: { description: 'Identity provider. Set on the first OIDC sign-in.' },
+    },
+    {
+      name: 'oidcSubject',
+      type: 'text',
+      hooks: emptyToNull,
+      admin: {
+        description:
+          "The person's id at the provider. Clear both fields to let another identity join this account by email.",
       },
     },
   ],

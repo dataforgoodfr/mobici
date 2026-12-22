@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '@/access'
-import { slugField } from '@/fields/slug'
+import { slugField, validateOrganizationSlug } from '@/fields/slug'
 import { validateOrganizationColor } from '@/lib/organizationColor'
 
 export const Organizations: CollectionConfig = {
@@ -18,13 +18,24 @@ export const Organizations: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  hooks: {
+    // `memberships.organization` is required, so the foreign key alone would refuse.
+    beforeDelete: [
+      ({ id, req }) =>
+        req.payload.delete({
+          collection: 'memberships',
+          where: { organization: { equals: id } },
+          req,
+        }),
+    ],
+  },
   fields: [
     {
       name: 'name',
       type: 'text',
       required: true,
     },
-    { ...slugField('name'), unique: true },
+    { ...slugField('name'), unique: true, validate: validateOrganizationSlug },
     {
       name: 'shortName',
       type: 'text',

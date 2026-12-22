@@ -77,6 +77,7 @@ export interface Config {
     'petition-signatures': PetitionSignature;
     accounts: Account;
     'account-sessions': AccountSession;
+    memberships: Membership;
     'magic-links': MagicLink;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -106,6 +107,7 @@ export interface Config {
     'petition-signatures': PetitionSignaturesSelect<false> | PetitionSignaturesSelect<true>;
     accounts: AccountsSelect<false> | AccountsSelect<true>;
     'account-sessions': AccountSessionsSelect<false> | AccountSessionsSelect<true>;
+    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'magic-links': MagicLinksSelect<false> | MagicLinksSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -492,9 +494,17 @@ export interface Account {
    */
   pseudo: string;
   /**
-   * Set automatically when a magic link is clicked.
+   * Set automatically when a magic link is confirmed, or by an OIDC sign-in.
    */
   emailVerified?: boolean | null;
+  /**
+   * Identity provider. Set on the first OIDC sign-in.
+   */
+  oidcIssuer?: string | null;
+  /**
+   * The person's id at the provider. Clear both fields to let another identity join this account by email.
+   */
+  oidcSubject?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -530,8 +540,27 @@ export interface AccountSession {
   id: number;
   account: number | Account;
   tokenHash: string;
-  method: 'magic-link';
+  method: 'magic-link' | 'oidc';
   expiresAt: string;
+  oidcSid?: string | null;
+  idToken?: string | null;
+  refreshToken?: string | null;
+  accessTokenExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships".
+ */
+export interface Membership {
+  id: number;
+  account: number | Account;
+  organization: number | Organization;
+  /**
+   * Who gave it. « oidc » ones are updated when the person signs in through the identity provider: delete them here if someone leaves.
+   */
+  source: 'admin' | 'oidc';
   updatedAt: string;
   createdAt: string;
 }
@@ -629,6 +658,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'account-sessions';
         value: number | AccountSession;
+      } | null)
+    | ({
+        relationTo: 'memberships';
+        value: number | Membership;
       } | null)
     | ({
         relationTo: 'magic-links';
@@ -880,6 +913,8 @@ export interface AccountsSelect<T extends boolean = true> {
   email?: T;
   pseudo?: T;
   emailVerified?: T;
+  oidcIssuer?: T;
+  oidcSubject?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -892,6 +927,21 @@ export interface AccountSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
   method?: T;
   expiresAt?: T;
+  oidcSid?: T;
+  idToken?: T;
+  refreshToken?: T;
+  accessTokenExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships_select".
+ */
+export interface MembershipsSelect<T extends boolean = true> {
+  account?: T;
+  organization?: T;
+  source?: T;
   updatedAt?: T;
   createdAt?: T;
 }

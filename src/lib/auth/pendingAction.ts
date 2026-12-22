@@ -106,7 +106,9 @@ export const performPendingAction = async (
       })
     }
 
-    default:
-      return home
+    default: {
+      const pending = intent.payload as { dashboard?: unknown } | null | undefined
+      return pending?.dashboard === true ? `${home}/dashboard` : home
+    }
   }
 }

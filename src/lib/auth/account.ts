@@ -1,6 +1,8 @@
-import type { Payload, PayloadRequest } from 'payload'
+import { sql } from 'drizzle-orm'
+import { ValidationError, type Payload, type PayloadRequest, type Where } from 'payload'
 
-import { findAccountByToken, readSessionToken } from '@/lib/auth/session'
+import { findSession, readSessionToken } from '@/lib/auth/session'
+import { getDb } from '@/lib/db'
 import type { Account } from '@/payload-types'
 
 /**
@@ -9,7 +11,7 @@ import type { Account } from '@/payload-types'
  */
 export const getAccount = async (payload: Payload, headers: Headers): Promise<Account | null> => {
   const token = readSessionToken(headers)
-  return token ? findAccountByToken(payload, token) : null
+  return token ? ((await findSession(payload, token))?.account ?? null) : null
 }
 
 /**
@@ -27,6 +29,9 @@ export const toAccountIdentity = (account: Account): AccountIdentity => ({
   pseudo: account.pseudo,
 })
 
+const findOne = async (req: PayloadRequest, where: Where): Promise<Account | undefined> =>
+  (await req.payload.find({ collection: 'accounts', where, limit: 1, req })).docs[0]
+
 /**
  * The account behind an email address its owner has just proved they can read.
  * Only call it once that proof is made: it marks the address as verified.
@@ -39,13 +44,7 @@ export const findOrCreateVerifiedAccount = async (
   { email, pseudo }: { email: string; pseudo?: string },
 ): Promise<Account | null> => {
   const { payload } = req
-  const { docs } = await payload.find({
-    collection: 'accounts',
-    where: { email: { equals: email } },
-    limit: 1,
-    req,
-  })
-  const existing = docs[0]
+  const existing = await findOne(req, { email: { equals: email } })
 
   if (existing?.emailVerified) return existing
 
@@ -65,4 +64,61 @@ export const findOrCreateVerifiedAccount = async (
     data: { email, pseudo, emailVerified: true },
     req,
   })
+}
+
+/** A person as their identity provider describes them. The email must be verified there. */
+export type OidcIdentity = { issuer: string; subject: string; email: string; pseudo: string }
+
+/**
+ * The account behind an OIDC identity. It is recognised by `(issuer, subject)`; the
+ * email only serves once, to join an account that exists already. A later change of
+ * email at the provider is ignored here, or it could collide with someone's account.
+ *
+ * Returns `null` when that email's account belongs to another OIDC identity.
+ */
+export const findOrCreateOidcAccount = async (
+  req: PayloadRequest,
+  { issuer, subject, email, pseudo }: OidcIdentity,
+): Promise<Account | null> => {
+  const { payload } = req
+
+  const findLinked = () =>
+    findOne(req, {
+      and: [{ oidcIssuer: { equals: issuer } }, { oidcSubject: { equals: subject } }],
+    })
+
+  /** `undefined` when nobody has this identity nor this email. */
+  const findOrJoin = async (): Promise<Account | null | undefined> => {
+    const linked = await findLinked()
+    if (linked) return linked
+
+    const sameEmail = await findOne(req, { email: { equals: email } })
+    if (!sameEmail) return undefined
+
+    // The condition is in the UPDATE: two identities joining at once must not
+    // overwrite each other. The loser may still be this very identity.
+    await getDb(req).execute(
+      sql`UPDATE accounts
+          SET oidc_issuer = ${issuer}, oidc_subject = ${subject}, email_verified = true, updated_at = now()
+          WHERE id = ${sameEmail.id} AND oidc_subject IS NULL`,
+    )
+    return (await findLinked()) ?? null
+  }
+
+  const existing = await findOrJoin()
+  if (existing !== undefined) return existing
+
+  try {
+    return await payload.create({
+      collection: 'accounts',
+      data: { email, pseudo, emailVerified: true, oidcIssuer: issuer, oidcSubject: subject },
+      req,
+    })
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error
+    // Another sign-in created it in the meantime. Still nobody: the email is malformed.
+    const raced = await findOrJoin()
+    if (raced === undefined) throw error
+    return raced
+  }
 }

@@ -1,6 +1,7 @@
-import { generateCookie, parseCookies } from 'payload'
+import { parseCookies } from 'payload'
 import type { Payload, PayloadRequest, Where } from 'payload'
 
+import { authCookie } from '@/lib/auth/cookies'
 import { hashToken, newToken } from '@/lib/auth/tokens'
 import type { Account, AccountSession } from '@/payload-types'
 
@@ -8,10 +9,8 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 180 // six months
 
 const COOKIE_NAME = 'account-token'
 
-const isProduction = process.env.NODE_ENV === 'production'
-
 /** Throws if a session survives: Payload's bulk delete only reports its failures. */
-const deleteSessions = async (
+export const deleteSessions = async (
   payload: Payload,
   where: Where,
   req?: PayloadRequest,
@@ -22,6 +21,12 @@ const deleteSessions = async (
   }
 }
 
+/** What an OIDC session keeps to be refreshed and ended with the provider's. */
+export type OidcSessionData = Pick<
+  AccountSession,
+  'oidcSid' | 'idToken' | 'refreshToken' | 'accessTokenExpiresAt'
+>
+
 /**
  * Opens a session and returns its raw token, which is stored nowhere. How the
  * token travels (a cookie on the web) is the caller's business.
@@ -30,6 +35,7 @@ export const createAccountSession = async (
   req: PayloadRequest,
   accountId: number,
   method: AccountSession['method'],
+  { lifetime = SESSION_TTL_SECONDS, oidc }: { lifetime?: number; oidc?: OidcSessionData } = {},
 ): Promise<string> => {
   const now = Date.now()
 
@@ -51,18 +57,19 @@ export const createAccountSession = async (
       account: accountId,
       tokenHash: hashToken(token),
       method,
-      expiresAt: new Date(now + SESSION_TTL_SECONDS * 1000).toISOString(),
+      expiresAt: new Date(now + lifetime * 1000).toISOString(),
+      ...oidc,
     },
     req,
   })
   return token
 }
 
-/** The account a raw session token belongs to, or `null` if it is unknown or expired. */
-export const findAccountByToken = async (
+/** The session behind a raw token, its account populated; `null` if unknown or expired. */
+export const findSession = async (
   payload: Payload,
   token: string,
-): Promise<Account | null> => {
+): Promise<(AccountSession & { account: Account }) | null> => {
   const { docs } = await payload.find({
     collection: 'account-sessions',
     where: {
@@ -75,13 +82,27 @@ export const findAccountByToken = async (
     limit: 1,
     pagination: false,
   })
-  const account = docs[0]?.account
-  return account && typeof account === 'object' ? account : null
+  const session = docs[0]
+  return session && typeof session.account === 'object'
+    ? { ...session, account: session.account }
+    : null
 }
 
 /** Revokes a session: the token stops working everywhere, not just in this browser. */
 export const deleteAccountSession = (payload: Payload, token: string): Promise<void> =>
   deleteSessions(payload, { tokenHash: { equals: hashToken(token) } })
+
+/**
+ * Call it when a new cookie replaces this browser's session: nobody could sign the
+ * old one out afterwards. A failure must not undo a sign-in that worked.
+ */
+export const revokePreviousSession = async (req: PayloadRequest): Promise<void> => {
+  const token = readSessionToken(req.headers)
+  if (!token) return
+  await deleteAccountSession(req.payload, token).catch((err) =>
+    req.payload.logger.error({ err, msg: 'Could not revoke the previous session' }),
+  )
+}
 
 /** Signs an account out of every device. */
 export const deleteAllAccountSessions = (
@@ -89,23 +110,11 @@ export const deleteAllAccountSessions = (
   accountId: number | string,
 ): Promise<void> => deleteSessions(req.payload, { account: { equals: accountId } }, req)
 
-const cookie = (value: string, lifetime: { maxAge: number } | { expires: Date }): string =>
-  generateCookie<false>({
-    name: COOKIE_NAME,
-    value,
-    httpOnly: true,
-    path: '/',
-    sameSite: 'Lax',
-    secure: isProduction,
-    ...lifetime,
-    returnCookieAsObject: false,
-  })
-
-export const accountSessionCookie = (token: string): string =>
-  cookie(token, { maxAge: SESSION_TTL_SECONDS })
+export const accountSessionCookie = (token: string, lifetime = SESSION_TTL_SECONDS): string =>
+  authCookie(COOKIE_NAME, token, lifetime)
 
 /** Only clears the browser's copy: call `deleteAccountSession` too. */
-export const clearAccountSessionCookie = (): string => cookie('', { expires: new Date(0) })
+export const clearAccountSessionCookie = (): string => authCookie(COOKIE_NAME, '', 0)
 
 export const readSessionToken = (headers: Headers): string | null =>
   parseCookies(headers).get(COOKIE_NAME) || null

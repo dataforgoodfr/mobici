@@ -13,6 +13,7 @@
 - **Payload 3.85** : CMS, admin panel, auth, REST + GraphQL. Config in `src/payload.config.ts`.
 - **Postgres** : via `@payloadcms/db-postgres`. Schema is pushed automatically in dev.
 - **Drizzle** : not used directly except for atomic updates in raw SQL, through `getDb()` (`src/lib/db.ts`).
+- **`openid-client` 6** : OIDC sign-in (`src/lib/auth/oidcClient.ts`), optional.
 - **React 19 + Tailwind CSS 4 + shadcn** : `components.json` (style `base-nova`, lucide icons), components in `src/components/ui/`.
 - **pnpm 11 / Node 22**.
 
@@ -23,6 +24,8 @@
 - `/:lang/:organization` : organization page and its mobilisations.
 - `/:lang/:organization/:slug` : a mobilisation, either type. Self-contained and shareable.
 - `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
+- `/:lang/connexion` : the sign-in page, and where a refused OIDC sign-in lands. `?next=dashboard` leads there afterwards.
+- `/:lang/dashboard` : the signed-in account and its organizations.
 - `/admin` : Payload admin panel.
 - `/api/*` : Payload REST API. `/api/graphql` for GraphQL.
 - `/api/petitions/:id/recent-signatures` : custom endpoint returning only pseudo + city + date, so `petition-signatures` can stay admin-only and never expose citizen emails.
@@ -31,7 +34,8 @@
 - `/api/areas/lookup?lat=&lon=` (GET) : the areas containing a point (v1: the législative circonscription), for the « Autour de moi » filter. Public, cacheable, never logs the coordinates.
 - `/api/accounts/magic-link` (POST) : requests a magic link.
 - `/api/accounts/magic-link/verify` (POST) : redeems one, same-origin only, then redirects.
-- `/api/accounts/session/logout` (POST) : revokes the session and clears its cookie.
+- `/api/accounts/session/logout` (POST) : revokes the session, clears its cookie, and returns the provider's logout URL for an OIDC session.
+- `/api/accounts/oidc/authorize` (GET), `/oidc/callback` (GET), `/oidc/backchannel-logout` (POST) : OIDC sign-in, and logout started by the provider. 404 without a provider.
 
 ## Data model
 
@@ -44,6 +48,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - `interpellation-submissions` : one declared « j'ai interpellé ».
 - `petition-signatures` : one signature.
 - `accounts` : the people using the public site. Submissions and signatures point at one through `citizen`, the person's role in that action.
+- `memberships` : an account's right to run an organization's campaigns. `source` says who gave it: `admin` or `oidc`.
 - `account-sessions` : one signed-in device; deleting the row signs it out. Server-only.
 - `magic-links` : pending token + the action to perform when it is confirmed. Server-only.
 - `admins` : platform administrators.
@@ -52,6 +57,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 ## Decisions
 
 - **Two campaign collections, one URL space** : `/:organization/:slug` resolves to either type, so slug uniqueness spans both collections. No DB constraint can express that — `validateUniqueCampaignSlug` enforces it.
+- **A new route folder next to `[organization]` must be added to `RESERVED_ORGANIZATION_SLUGS`** (`src/fields/slug.ts`) : it wins over an organization with the same slug, whose page would silently disappear.
 - **Interpellations are repeatable, signatures are not** : multiple submissions for the same (citizen, target, channel) are allowed by design, and the counter counts submissions, not people. Petitions are the opposite — one signature per citizen, enforced by a unique index: a hook alone counts then inserts, so concurrent requests both pass it.
 - **« Autour de moi » matches `campaign-targets.area` against server-side point-in-polygon** (`src/lib/areas.ts`) : the GeoJSON is read into memory once and the address never leaves the request, so nothing is stored. `area` is `<country>-<level>:<code>` (`fr-circo:38-01`), and the admin only accepts codes a lookup can return; the file is `data/out/circos.geojson`, not versioned but built by `data/build_circos.py` (locally, and in the Dockerfile's `circos` stage), and `next.config.ts` must list it in `outputFileTracingIncludes` or the standalone image does not ship it.
 - **Counters are denormalised, incremented with raw SQL** (`src/lib/counters.ts`) : never read-modify-write, which loses increments under concurrency.
@@ -78,8 +84,12 @@ Collections in `src/collections/`. Field and collection names are English; conte
 
 - **`accounts` is not a Payload auth collection; its sessions are ours** (`src/lib/auth/session.ts`) : Payload adds its own routes to every auth collection, and keeps a single `req.user` per request. This way `req.user` is always a platform admin, `getAccount()` always the person acting on the public site, and one browser can hold both sessions.
 - **Every way to sign in follows the same steps** (`consumeMagicLink()` is the example) : prove who you are, find the account (`account.ts`), open the session (`session.ts`), write what was pending (`pendingAction.ts`). A new method only replaces the first step.
-- **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
-- **`account-sessions.method` records how the person signed in**, so a page can require a given method.
+- **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. An OIDC refresh token must be read back, so it is encrypted instead (`src/lib/auth/secretBox.ts`). The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
+- **`account-sessions.method` records how the person signed in** : an OIDC session is also refreshed and ended with the provider's.
+- **OIDC is optional, and nothing may assume Keycloak** (`src/lib/auth/config.ts`) : without a provider, everything must work with magic links. What only Keycloak has sits behind a setting.
+- **An OIDC identity is `(oidcIssuer, oidcSubject)`, never the email** (`findOrCreateOidcAccount()`) : a verified email only serves to join an existing account, the first time.
+- **The dashboard uses `getDashboardAccess()`, public pages `getAccount()`** : only the first checks an OIDC session with the provider, so public pages never wait for it.
+- **Only a membership gives rights, however the person signed in** (`src/lib/memberships.ts`) : admins add them, and `OIDC_SYNC_MEMBERSHIPS` adds and removes the provider's at sign-in and at each token refresh. That needs the person to come back through the provider, so someone removed at the provider must also be removed here.
 - **Accounts are admin-only through Payload's API** : the public site goes through our own endpoints. A changed email becomes unverified and closes the account's sessions (hooks in `Accounts.ts`).
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
 - **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`** (`claimMagicLink()`), not check-then-write : two clicks at once would open two sessions and count the action twice. Every write of a redemption goes after that claim.
