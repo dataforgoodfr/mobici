@@ -84,7 +84,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 
 - **`accounts` is not a Payload auth collection; its sessions are ours** (`src/lib/auth/session.ts`) : Payload adds its own routes to every auth collection, and keeps a single `req.user` per request. This way `req.user` is always a platform admin, `getAccount()` always the person acting on the public site, and one browser can hold both sessions.
 - **Every way to sign in follows the same steps** (`consumeMagicLink()` is the example) : prove who you are, find the account (`account.ts`), open the session (`session.ts`), write what was pending (`pendingAction.ts`). A new method only replaces the first step.
-- **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
+- **Session tokens are random, and only their hash is stored**, like magic links : a leaked table opens no session. An OIDC refresh token must be read back, so it is encrypted instead (`src/lib/auth/secretBox.ts`). The cookie is added by the endpoint, not by `createAccountSession()`, so a client without cookies can use the same sessions.
 - **`account-sessions.method` records how the person signed in** : an OIDC session is also refreshed and ended with the provider's.
 - **OIDC is optional, and nothing may assume Keycloak** (`src/lib/auth/config.ts`) : without a provider, everything must work with magic links. What only Keycloak has sits behind a setting.
 - **An OIDC identity is `(oidcIssuer, oidcSubject)`, never the email** (`findOrCreateOidcAccount()`) : a verified email only serves to join an existing account, the first time.
