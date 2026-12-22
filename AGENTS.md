@@ -84,6 +84,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
 - **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`** (`claimMagicLink()`), not check-then-write : two clicks at once would open two sessions and count the action twice. Every write of a redemption goes after that claim.
 - **Every collection declares `create`/`update`/`delete`** : an omitted rule defaults to `Boolean(req.user)`, which would open it to everyone the day a second auth collection is added. Server-only writes use `nobody` (the Local API skips access). Enforced by `tests/int/accessControl.int.spec.ts`.
+- **`PAYLOAD_PUBLIC_SERVER_URL` is required in production** (`src/lib/serverURL.ts`) : checked when the server boots (`src/instrumentation.ts`), so a missing value answers 500 everywhere instead of emailing localhost links. Never derive the origin from the `Host` header: it can be forged.
 - **Email goes through SMTP (`@payloadcms/email-nodemailer`) when `SMTP_HOST` is set, console-log otherwise** (`src/lib/email.ts`)
 
 ## i18n
@@ -112,7 +113,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 
 - **`pnpm install && pnpm dev`** : install dependencies and start the dev server. Needs `.env` (copy `.env.example`), and `data/out/circos.geojson` for « Autour de moi » and its tests: `cd data && uv run build_circos.py` (needs `uv`).
 - **`pnpm seed`** : loads the design handoff's mock data. Idempotent (upserts by natural key, never deletes), but it regenerates array row ids — avoid re-running it on a database that has real submissions.
-- **`PAYLOAD_SECRET=… docker compose up`** : the production image and its database, on port 3000. Secrets come from the environment, other settings are written in `compose.yaml`.
+- **`PAYLOAD_SECRET=… PAYLOAD_PUBLIC_SERVER_URL=http://localhost:3000 docker compose up`** : the production image and its database, on port 3000. Secrets and the public URL come from the environment, other settings are written in `compose.yaml`.
 - **`pnpm generate:types`** : regenerate `src/payload-types.ts` after any schema change.
 - **`pnpm payload migrate:create <name>`** : after any schema change, and commit the result. Dev pushes the schema without it, so a missing migration only shows in CI.
 - **`pnpm format`** : Prettier over the whole repo. Run it before committing.

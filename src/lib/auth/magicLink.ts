@@ -7,6 +7,7 @@ import { createAccountSession } from '@/lib/auth/session'
 import { hashToken, newToken } from '@/lib/auth/tokens'
 import { getDb } from '@/lib/db'
 import { isLocale, type Locale } from '@/lib/locale'
+import { getServerURL } from '@/lib/serverURL'
 import type { Account, MagicLink } from '@/payload-types'
 
 const MAGIC_LINK_TTL_MS = 30 * 60 * 1000 // 30 min
@@ -43,18 +44,6 @@ export const createMagicLink = async (
 
   return { rawToken, expiresAt }
 }
-
-/**
- * Read directly from the env var, not `payload.config.serverURL` — that
- * config field is deliberately left unset (see `payload.config.ts`): setting
- * it flips every upload's `url` field from relative to absolute app-wide,
- * which needs its own `next.config.ts` changes and has a documented history
- * of unrelated Payload bugs (redirect loops, doubled origins). Magic links
- * are the one place an absolute origin is actually needed, so they read the
- * env var here instead of leaking that need into the global config.
- */
-export const getServerURL = (): string =>
-  process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000'
 
 /**
  * The only thing that differs between the flows: the email's subject and first

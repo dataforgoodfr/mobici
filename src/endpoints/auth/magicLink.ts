@@ -2,15 +2,11 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
 import { accountSessionCookie, deleteAccountSession, readSessionToken } from '@/lib/auth/session'
-import {
-  consumeMagicLink,
-  deadLinkRedirect,
-  getServerURL,
-  sendMagicLink,
-} from '@/lib/auth/magicLink'
+import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/auth/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 import { readJsonBody, readLang } from '@/lib/request'
+import { getServerURL } from '@/lib/serverURL'
 import type { MagicLink } from '@/payload-types'
 
 /**

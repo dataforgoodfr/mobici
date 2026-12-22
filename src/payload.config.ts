@@ -32,7 +32,7 @@ export default buildConfig({
   // of its own bugs (redirect loops, doubled origins, thumbnail URL
   // mismatches — payloadcms/payload#14918, #12171, #3097). The one place an
   // absolute origin is needed (the magic-link email URL,
-  // `getServerURL()`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
+  // `src/lib/serverURL.ts`) reads `PAYLOAD_PUBLIC_SERVER_URL` directly
   // instead, so that need doesn't leak into every upload URL in the app.
   admin: {
     user: Admins.slug,
