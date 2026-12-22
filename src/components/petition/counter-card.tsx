@@ -59,7 +59,6 @@ export function CounterCard({
   }, [count])
 
   const progress = nextTier ? Math.min(100, (count / nextTier.threshold) * 100) : 100
-  const remaining = nextTier ? Math.max(0, nextTier.threshold - count) : 0
 
   return (
     <Card className="p-[var(--pad)] text-center">
@@ -79,11 +78,8 @@ export function CounterCard({
             </ProgressTrack>
           </Progress>
           <div className="mt-2 text-[0.85rem] font-bold text-gray">
-            {remaining > 0 ? (
-              <>
-                Prochain palier : {formatCount(nextTier.threshold, lang)} — « {nextTier.label} » ·
-                plus que {formatCount(remaining, lang)}
-              </>
+            {count < nextTier.threshold ? (
+              <>Prochain palier : {formatCount(nextTier.threshold, lang)}</>
             ) : (
               // `nextTier` falls back to the last tier once every threshold is
               // met (see `resolvePetition`) — say so instead of leaving the
@@ -105,11 +101,12 @@ export function CounterCard({
           additionalFields={campaign.additionalFields}
           citizen={signing.citizen}
           lang={lang}
-          trigger={
-            <Button variant="primary" size="lg" full className="mt-5">
-              ✍️ Je signe la pétition
-            </Button>
-          }
+          trigger={{
+            variant: 'primary',
+            full: true,
+            className: 'mt-5',
+            children: 'Je signe la pétition',
+          }}
         />
       )}
       <div className="mt-2.5 text-xs font-semibold text-gray">

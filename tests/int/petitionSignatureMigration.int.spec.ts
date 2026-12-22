@@ -39,7 +39,7 @@ describe('unique petition signature migration', () => {
           )
         const citizen = (name: string) =>
           insert(
-            sql`INSERT INTO citizens (email, pseudo) VALUES (${`${name}-${run}@example.com`}, ${name})`,
+            sql`INSERT INTO accounts (email, pseudo) VALUES (${`${name}-${run}@example.com`}, ${name})`,
           )
         const sign = (petitionId: number, citizenId: number) =>
           insert(

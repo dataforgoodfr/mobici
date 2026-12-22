@@ -2,24 +2,24 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { getPayload } from 'payload'
 
-import { CitizenMenu } from '@/components/auth/citizen-menu'
+import { AccountMenu } from '@/components/auth/account-menu'
 import { LoginModal } from '@/components/auth/login-modal'
 import { Logo } from '@/components/brand/logo'
-import { getCitizen, toCitizenIdentity } from '@/lib/citizenSession'
+import { getAccount, toAccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import { cn } from '@/lib/utils'
 import config from '@payload-config'
 
 /**
- * Server component — reads the citizen session (if any) on every render, so
- * the post-login `router.refresh()` in `LoginModal`/`CitizenMenu` actually
+ * Server component — reads the account session (if any) on every render, so
+ * the post-login `router.refresh()` in `LoginModal`/`AccountMenu` actually
  * reflects the newly-set cookie. Keep it server-side: a client-side TopNav
- * holding citizen state in `useState` would not pick up a cookie set by a
+ * holding account state in `useState` would not pick up a cookie set by a
  * `fetch` response without extra plumbing this project doesn't build.
  */
 export async function TopNav({ lang }: { lang: Locale }) {
   const payload = await getPayload({ config })
-  const citizen = await getCitizen(payload, await headers())
+  const account = await getAccount(payload, await headers())
 
   return (
     <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper">
@@ -35,8 +35,8 @@ export async function TopNav({ lang }: { lang: Locale }) {
           >
             Mobilisations
           </Link>
-          {citizen ? (
-            <CitizenMenu citizen={toCitizenIdentity(citizen)} />
+          {account ? (
+            <AccountMenu account={toAccountIdentity(account)} />
           ) : (
             <LoginModal lang={lang} />
           )}

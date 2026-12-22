@@ -1,11 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactElement } from 'react'
+import { useState, type ComponentProps } from 'react'
 
 import { Sticker } from '@/components/brand/sticker'
 import { TextField } from '@/components/brand/text-field'
-import { Button } from '@/components/ui/button'
+import { SignButton } from '@/components/petition/sign-button'
 import {
   Dialog,
   DialogBody,
@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { CampaignAdditionalField } from '@/lib/campaigns'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import { MAX_ANSWER_LENGTH, MAX_CITY_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
 
@@ -27,7 +27,7 @@ type Step = 'form' | 'sent' | 'done'
  * server-side on the page (so it survives a reload, unlike anything the modal
  * holds) and threaded down to both CTAs.
  */
-export type SigningState = { citizen: CitizenIdentity | null; hasSigned: boolean }
+export type SigningState = { citizen: AccountIdentity | null; hasSigned: boolean }
 
 /**
  * « Je signe la pétition ». Mirrors `auth/login-modal.tsx` — same dialog
@@ -56,9 +56,10 @@ export function SignModal({
   petitionId: number
   petitionTitle: string
   additionalFields: CampaignAdditionalField[]
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
-  trigger: ReactElement
+  /** Props, not an element: see « A modal's trigger » in CLAUDE.md. */
+  trigger: ComponentProps<typeof SignButton>
 }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>('form')
@@ -127,7 +128,7 @@ export function SignModal({
         reset()
       }}
     >
-      <DialogTrigger render={trigger} />
+      <DialogTrigger render={<SignButton {...trigger} />} />
       {/* Rendered in the body, outside the page's own `data-type`. */}
       <DialogContent data-type="petition">
         {step === 'form' && (
@@ -190,15 +191,14 @@ export function SignModal({
                   />
                 ))}
                 {error && <p className="m-0 text-sm font-semibold text-destructive">{error}</p>}
-                <Button
+                <SignButton
                   type="submit"
                   variant="primary"
-                  size="lg"
                   full
                   disabled={!email.includes('@') || !pseudo.trim() || loading}
                 >
-                  {citizen ? '✍️ Signer maintenant' : '✍️ Signer — recevoir mon lien'}
-                </Button>
+                  {citizen ? 'Signer maintenant' : 'Signer — recevoir mon lien'}
+                </SignButton>
                 <p className="m-0 text-[0.78rem] leading-normal font-medium text-gray">
                   Une adresse = une signature. On vérifie ton email en envoyant un lien à cliquer.
                   <br />

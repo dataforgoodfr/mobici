@@ -14,7 +14,8 @@ import { areasLookup } from './endpoints/areasLookup'
 import { CampaignTargets } from './collections/CampaignTargets'
 import { InterpellationSubmissions } from './collections/InterpellationSubmissions'
 import { PetitionSignatures } from './collections/PetitionSignatures'
-import { Citizens } from './collections/Citizens'
+import { Accounts } from './collections/Accounts'
+import { AccountSessions } from './collections/AccountSessions'
 import { MagicLinks } from './collections/MagicLinks'
 import { emailAdapter } from './lib/email'
 import { ensureBucket, storagePlugin } from './lib/storage'
@@ -50,7 +51,8 @@ export default buildConfig({
     CampaignTargets,
     InterpellationSubmissions,
     PetitionSignatures,
-    Citizens,
+    Accounts,
+    AccountSessions,
     MagicLinks,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and

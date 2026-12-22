@@ -1,18 +1,19 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 
-import { issueMagicLink, readJsonBody, readLang } from '@/endpoints/magicLink'
+import { issueMagicLink } from '@/endpoints/auth/magicLink'
+import { getAccount } from '@/lib/auth/account'
 import { snapshotAnswers } from '@/lib/answers'
 import { ANSWER_TOO_LONG_ERROR } from '@/lib/limits'
+import { readJsonBody, readLang } from '@/lib/request'
 import { createSubmission, type PendingSubmission } from '@/lib/submissions'
 
 /**
  * « J'ai interpellé ». Two outcomes, one endpoint — the interpellation twin of
  * `endpoints/signPetition.ts`:
  *
- * - a citizen with a session is counted immediately (`submitted`) — a session
- *   is only ever minted by magic-link redemption, so they are verified by
- *   construction and nothing else needs checking;
+ * - a citizen with a session is counted immediately (`submitted`): a session is
+ *   only opened once the email is verified, so nothing else needs checking;
  * - anyone else gets a magic link carrying the declaration as its intent
  *   (`link-sent`), written only once they click it. Per CLAUDE.md: no
  *   optimistic counters, the citizen acts before having an account.
@@ -86,8 +87,9 @@ export const submitInterpellation: Endpoint = {
       feedback,
     }
 
-    if (req.user?.collection === 'citizens') {
-      await createSubmission(req, req.user.id, pending)
+    const account = await getAccount(req.payload, req.headers)
+    if (account) {
+      await createSubmission(req, account.id, pending)
       return Response.json({ status: 'submitted' })
     }
 

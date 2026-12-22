@@ -2,9 +2,9 @@
 
 ## Principe
 
-1. mobibi publie un Google Sheet modèle : [Modèle d'import de mobilisation d'élu.e.s](https://docs.google.com/spreadsheets/d/1DUUBMORZ7fm0k-jshbhVAmOvFee1dLQUWx_GsYO4imU). Il contient un onglet par source (`Députés`, `Sénateurs`…), mis à jour automatiquement, et un onglet `Import`.
+1. mobici publie un Google Sheet modèle : [Modèle d'import de mobilisation d'élu.e.s](https://docs.google.com/spreadsheets/d/1DUUBMORZ7fm0k-jshbhVAmOvFee1dLQUWx_GsYO4imU). Il contient un onglet par source (`Députés`, `Sénateurs`…), mis à jour automatiquement, et un onglet `Import`.
 2. Une asso qui prépare une interpellation **copie** le Sheet, puis colle dans `Import` les lignes des élu·es qu'elle veut interpeller. Elle peut les corriger, les compléter ou en ajouter à la main.
-3. À la création de la mobilisation, elle donne le lien de sa copie, et mobibi importe l'onglet `Import` dans `campaign-targets`.
+3. À la création de la mobilisation, elle donne le lien de sa copie, et mobici importe l'onglet `Import` dans `campaign-targets`.
 
 Les cibles sont définies **par campagne** : deux campagnes peuvent viser la même personne avec des canaux ou une description différents.
 

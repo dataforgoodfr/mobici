@@ -11,12 +11,12 @@ import '../styles.css'
 
 // `default` covers routes with no `title` of their own (only `/fr` today);
 // `template` composes it for every route that sets one, e.g. an organization
-// page setting `title: orgName` renders as "OrgName — mobibi".
+// page setting `title: orgName` renders as "OrgName — mobici".
 export const metadata: Metadata = {
-  description: 'mobibi — mobilisation citoyenne',
+  description: 'mobici — mobilisation citoyenne',
   title: {
-    default: 'mobibi — mobilisation citoyenne',
-    template: '%s — mobibi',
+    default: 'mobici — mobilisation citoyenne',
+    template: '%s — mobici',
   },
 }
 

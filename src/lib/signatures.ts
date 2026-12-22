@@ -1,7 +1,7 @@
 import { ValidationError, type Payload, type PayloadRequest } from 'payload'
 
 import { readAnswers, type Answer } from '@/lib/answers'
-import type { Citizen } from '@/payload-types'
+import type { Account } from '@/payload-types'
 
 export type RecentSignature = { pseudo: string; city?: string; createdAt: string }
 
@@ -46,10 +46,10 @@ export const listRecentSignatures = async (
   })
 
   return docs.map((signature) => {
-    const citizen = signature.citizen as Citizen | number
+    const citizen = signature.citizen as Account | number
 
     return {
-      // `depth: 1` above always populates the relation, and `citizens.pseudo`
+      // `depth: 1` above always populates the relation, and `accounts.pseudo`
       // is required — the empty string is unreachable, not a fallback name.
       pseudo: typeof citizen === 'object' ? citizen.pseudo : '',
       city: signature.city ?? undefined,
@@ -81,7 +81,7 @@ export const readPendingSignature = (value: unknown): PendingSignature | null =>
 /**
  * The signature write path, shared by the direct write (`endpoints/signPetition.ts`,
  * for a citizen who already has a session) and by magic-link redemption
- * (`lib/magicLink.ts`, for one who didn't). A plain Local API create: the
+ * (`lib/auth/magicLink.ts`, for one who didn't). A plain Local API create: the
  * one-signature-per-citizen rule (`collections/PetitionSignatures.ts`) and the
  * counter bump (`hooks/counters.ts`) live on the collection, so both paths get
  * them for free — and a duplicate throws a `ValidationError` here, which both

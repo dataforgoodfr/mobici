@@ -6,7 +6,7 @@ import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
 import { Button } from '@/components/ui/button'
 import type { Locale } from '@/lib/locale'
-import { deadLinkRedirect, peekMagicLink } from '@/lib/magicLink'
+import { deadLinkRedirect, peekMagicLink } from '@/lib/auth/magicLink'
 import config from '@payload-config'
 
 export const dynamic = 'force-dynamic'
@@ -48,7 +48,7 @@ export default async function ConfirmMagicLinkPage({
         <p className="mt-4 mb-0 font-medium text-gray">
           Tu vas te connecter en tant que <b className="break-words text-ink">{link.maskedEmail}</b>
         </p>
-        <form id={FORM_ID} method="post" action="/api/citizens/magic-link/verify" className="mt-7">
+        <form id={FORM_ID} method="post" action="/api/accounts/magic-link/verify" className="mt-7">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="lang" value={lang} />
           <Button type="submit" size="lg" full>

@@ -1,29 +1,13 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
-import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/magicLink'
-import { getServerURL } from '@/lib/serverURL'
+import { accountSessionCookie, deleteAccountSession, readSessionToken } from '@/lib/auth/session'
+import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/auth/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
-import { isLocale, type Locale, PUBLIC_LOCALES } from '@/lib/locale'
+import type { Locale } from '@/lib/locale'
+import { readJsonBody, readLang } from '@/lib/request'
+import { getServerURL } from '@/lib/serverURL'
 import type { MagicLink } from '@/payload-types'
-
-export const readLang = (value: unknown): (typeof PUBLIC_LOCALES)[number] =>
-  typeof value === 'string' && isLocale(value) ? value : 'fr'
-
-/**
- * `req.data` is only auto-populated for Payload's *internal* endpoints —
- * `wrapInternalEndpoints` (`node_modules/payload/dist/utilities/wrapInternalEndpoints.js`)
- * runs `addDataAndFileToRequest` around the built-in `/login`, `/logout`, …
- * handlers specifically, and custom `collection.endpoints` entries (these)
- * are never wrapped that way. Parse the body directly instead.
- */
-export const readJsonBody = async (req: PayloadRequest): Promise<Record<string, unknown>> => {
-  try {
-    return (await req.json?.()) ?? {}
-  } catch {
-    return {}
-  }
-}
 
 /**
  * THE « anonymous visitor gets a link » path, shared by all three endpoints
@@ -54,7 +38,7 @@ export const issueMagicLink = async (
 ): Promise<Response> => {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   // Required even when only signing in: the link may create the account, and
-  // `citizens.pseudo` is the only name a citizen is ever displayed under.
+  // `accounts.pseudo` is the only name a citizen is ever displayed under.
   const pseudo = typeof body.pseudo === 'string' ? body.pseudo.trim() : ''
 
   if (!email) {
@@ -130,10 +114,19 @@ export const confirmMagicLink: Endpoint = {
 
     const result = typeof token === 'string' && token ? await consumeMagicLink(req, token) : null
 
+    // The new cookie replaces this browser's previous session: revoke it, or
+    // nobody could sign it out. A failure must not undo a sign-in that worked.
+    const previousToken = result && readSessionToken(req.headers)
+    if (previousToken) {
+      await deleteAccountSession(req.payload, previousToken).catch((err) =>
+        req.payload.logger.error({ err, msg: 'Could not revoke the previous session' }),
+      )
+    }
+
     const destination = result?.redirectTo ?? (await deadLinkRedirect(req, token, lang))
 
     const headers = new Headers({ Location: `${getServerURL()}${destination}` })
-    if (result) headers.append('Set-Cookie', result.cookie)
+    if (result) headers.append('Set-Cookie', accountSessionCookie(result.sessionToken))
     return new Response(null, { status: 303, headers })
   },
 }

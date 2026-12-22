@@ -1,15 +1,14 @@
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { confirmMagicLink } from '@/endpoints/magicLink'
-import { citizenSessionStrategy } from '@/lib/citizenSession'
+import { confirmMagicLink } from '@/endpoints/auth/magicLink'
 import {
   consumeMagicLink,
   createMagicLink,
   deadLinkRedirect,
   maskEmail,
   peekMagicLink,
-} from '@/lib/magicLink'
+} from '@/lib/auth/magicLink'
 import config from '@/payload.config'
 
 let payload: Payload
@@ -18,10 +17,7 @@ let req: PayloadRequest
 /** Unique per run so repeated runs never collide on emails. */
 const run = Date.now()
 
-const citizenIds: number[] = []
-
-/** Pulls the `name=value` pair out of a `Set-Cookie` string, for building a `Cookie` header. */
-const cookiePair = (setCookie: string): string => setCookie.split(';')[0]
+const accountIds: number[] = []
 
 describe('magic link', () => {
   beforeAll(async () => {
@@ -30,46 +26,46 @@ describe('magic link', () => {
   })
 
   afterAll(async () => {
-    if (citizenIds.length > 0) {
-      await payload.delete({ collection: 'citizens', where: { id: { in: citizenIds } } })
+    if (accountIds.length > 0) {
+      await payload.delete({ collection: 'accounts', where: { id: { in: accountIds } } })
     }
     await payload.delete({
       collection: 'magic-links',
-      where: { email: { contains: `citizen-auth-${run}` } },
+      where: { email: { contains: `account-auth-${run}` } },
     })
   })
 
-  it('round-trips: create → consume creates a verified citizen and a session cookie', async () => {
-    const email = `citizen-auth-${run}-a@example.com`
+  it('round-trips: create → consume creates a verified account and a session', async () => {
+    const email = `account-auth-${run}-a@example.com`
     const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
 
     const result = await consumeMagicLink(req, rawToken)
     expect(result).not.toBeNull()
-    expect(result!.citizen.email).toBe(email)
-    expect(result!.citizen.pseudo).toBe('Sacha')
-    expect(result!.citizen.emailVerified).toBe(true)
-    expect(result!.cookie).toContain('citizen-token=')
+    expect(result!.account.email).toBe(email)
+    expect(result!.account.pseudo).toBe('Sacha')
+    expect(result!.account.emailVerified).toBe(true)
+    expect(result!.sessionToken).toBeTruthy()
     // `lang` round-trips through `magic-links.intent.payload`, not the verify
     // URL's query string — see the comment on `createMagicLink`.
     expect(result!.lang).toBe('fr')
 
-    citizenIds.push(result!.citizen.id)
+    accountIds.push(result!.account.id)
   })
 
   it('is single-use: consuming the same raw token twice returns null the second time', async () => {
-    const email = `citizen-auth-${run}-b@example.com`
+    const email = `account-auth-${run}-b@example.com`
     const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
 
     const first = await consumeMagicLink(req, rawToken)
     expect(first).not.toBeNull()
-    citizenIds.push(first!.citizen.id)
+    accountIds.push(first!.account.id)
 
     const second = await consumeMagicLink(req, rawToken)
     expect(second).toBeNull()
   })
 
   it('rejects an expired token', async () => {
-    const email = `citizen-auth-${run}-c@example.com`
+    const email = `account-auth-${run}-c@example.com`
     const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
 
     const { docs } = await payload.find({
@@ -90,8 +86,8 @@ describe('magic link', () => {
     expect(await deadLinkRedirect(req, undefined, 'fr')).toBe('/fr?magicLink=expired')
   })
 
-  it('reuses the existing citizen on a second sign-in and does not overwrite an existing pseudo', async () => {
-    const email = `citizen-auth-${run}-d@example.com`
+  it('reuses the existing account on a second sign-in and does not overwrite an existing pseudo', async () => {
+    const email = `account-auth-${run}-d@example.com`
 
     const { rawToken: firstToken } = await createMagicLink(req, {
       email,
@@ -99,7 +95,7 @@ describe('magic link', () => {
       lang: 'fr',
     })
     const first = await consumeMagicLink(req, firstToken)
-    citizenIds.push(first!.citizen.id)
+    accountIds.push(first!.account.id)
 
     const { rawToken: secondToken } = await createMagicLink(req, {
       email,
@@ -108,51 +104,44 @@ describe('magic link', () => {
     })
     const second = await consumeMagicLink(req, secondToken)
 
-    expect(second!.citizen.id).toBe(first!.citizen.id)
-    expect(second!.citizen.pseudo).toBe('Original')
+    expect(second!.account.id).toBe(first!.account.id)
+    expect(second!.account.pseudo).toBe('Original')
   })
 
-  it('citizenSessionStrategy authenticates a valid session cookie, and rejects a revoked one', async () => {
-    const email = `citizen-auth-${run}-e@example.com`
-    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
-    const { citizen, cookie } = (await consumeMagicLink(req, rawToken))!
-    citizenIds.push(citizen.id)
+  it('verifies an account an admin created beforehand, and keeps its pseudo', async () => {
+    const email = `account-auth-${run}-imported@example.com`
+    const imported = await payload.create({
+      collection: 'accounts',
+      data: { email, pseudo: 'Importée' },
+    })
+    accountIds.push(imported.id)
+    expect(imported.emailVerified).toBe(false)
 
-    const headers = new Headers({ Cookie: cookiePair(cookie) })
+    const { rawToken } = await createMagicLink(req, { email, pseudo: 'Autre', lang: 'fr' })
+    const result = await consumeMagicLink(req, rawToken)
 
-    const authed = await citizenSessionStrategy.authenticate({ headers, payload })
-    expect(authed.user?.collection).toBe('citizens')
-    expect(authed.user?.id).toBe(citizen.id)
-
-    // Revoke: clear the session array server-side, as logout does.
-    await payload.update({ collection: 'citizens', id: citizen.id, data: { sessions: [] } })
-
-    const afterRevoke = await citizenSessionStrategy.authenticate({ headers, payload })
-    expect(afterRevoke.user).toBeNull()
-  })
-
-  it('citizenSessionStrategy returns no user when no cookie is present', async () => {
-    const authed = await citizenSessionStrategy.authenticate({ headers: new Headers(), payload })
-    expect(authed.user).toBeNull()
+    expect(result!.account.id).toBe(imported.id)
+    expect(result!.account.emailVerified).toBe(true)
+    expect(result!.account.pseudo).toBe('Importée')
   })
 
   it('opening a valid link writes nothing; the POST redeems it once', async () => {
-    const email = `citizen-auth-${run}-scan@example.com`
+    const email = `account-auth-${run}-scan@example.com`
     const { rawToken } = await createMagicLink(req, { email, pseudo: 'Sacha', lang: 'fr' })
-    const citizens = () =>
-      payload.find({ collection: 'citizens', where: { email: { equals: email } }, limit: 1 })
+    const accounts = () =>
+      payload.find({ collection: 'accounts', where: { email: { equals: email } }, limit: 1 })
 
     // A mail scanner's visit.
     expect(await peekMagicLink(req, rawToken)).toEqual({
-      title: 'Confirme ta connexion à mobibi',
-      maskedEmail: 'c•••@example.com',
+      title: 'Confirme ta connexion à mobici',
+      maskedEmail: 'a•••@example.com',
     })
     const { docs } = await payload.find({
       collection: 'magic-links',
       where: { email: { equals: email } },
     })
     expect(docs[0].usedAt).toBeFalsy()
-    expect((await citizens()).docs).toHaveLength(0)
+    expect((await accounts()).docs).toHaveLength(0)
 
     const post = (origin: string | null = 'http://localhost:3000') =>
       confirmMagicLink.handler({
@@ -163,14 +152,14 @@ describe('magic link', () => {
     // A cross-site form post is refused and leaves the link unused.
     expect((await post('https://evil.example')).status).toBe(403)
     expect((await post(null)).status).toBe(403)
-    expect((await citizens()).docs).toHaveLength(0)
+    expect((await accounts()).docs).toHaveLength(0)
 
     const ok = await post()
     expect(ok.status).toBe(303)
-    expect(ok.headers.get('set-cookie')).toContain('citizen-token=')
-    const created = (await citizens()).docs
+    expect(ok.headers.get('set-cookie')).toContain('account-token=')
+    const created = (await accounts()).docs
     expect(created).toHaveLength(1)
-    citizenIds.push(created[0].id)
+    accountIds.push(created[0].id)
 
     // Single-use, and a used link is not reported as expired: that message says to start again.
     const again = await post()
@@ -181,7 +170,7 @@ describe('magic link', () => {
 
   it('the confirm page is titled after the pending action', async () => {
     const title = async (type: 'login' | 'petition-signature') => {
-      const email = `citizen-auth-${run}-title-${type}@example.com`
+      const email = `account-auth-${run}-title-${type}@example.com`
       const intent = { type, payload: {} }
       const { rawToken } = await createMagicLink(req, {
         email,
@@ -192,7 +181,7 @@ describe('magic link', () => {
       return (await peekMagicLink(req, rawToken))?.title
     }
 
-    expect(await title('login')).toBe('Confirme ta connexion à mobibi')
+    expect(await title('login')).toBe('Confirme ta connexion à mobici')
     expect(await title('petition-signature')).toBe('Confirme ta signature')
   })
 

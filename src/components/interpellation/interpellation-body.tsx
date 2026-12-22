@@ -4,7 +4,7 @@ import { RichText } from '@/components/brand/rich-text'
 import { Timeline } from '@/components/interpellation/timeline'
 import { TargetList } from '@/components/interpellation/target-list'
 import type { CampaignDetail } from '@/lib/campaigns'
-import type { CitizenIdentity } from '@/lib/citizenSession'
+import type { AccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import type { CitizenSubmissions } from '@/lib/submissions'
 
@@ -20,7 +20,7 @@ export function InterpellationBody({
   mine,
 }: {
   campaign: Extract<CampaignDetail, { type: 'interpellation' }>
-  citizen: CitizenIdentity | null
+  citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
 }) {

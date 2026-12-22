@@ -1,4 +1,5 @@
-import { InitialsAvatar } from '@/components/brand/avatar'
+import Image from 'next/image'
+
 import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
 import { Pill } from '@/components/brand/pill'
@@ -7,8 +8,26 @@ import { Sticker } from '@/components/brand/sticker'
 import { SignModal, type SigningState } from '@/components/petition/sign-modal'
 import { Button } from '@/components/ui/button'
 import type { CampaignDetail } from '@/lib/campaigns'
-import { formatCount, formatRelativeTime } from '@/lib/format'
+import { formatCount } from '@/lib/format'
 import type { Locale } from '@/lib/locale'
+import { cn } from '@/lib/utils'
+
+/** Worded per case: never « on est déjà 0 », never asks a signer to join. */
+function ctaTitle(count: number, hasSigned: boolean, lang: Locale) {
+  const [statement, call] = hasSigned
+    ? [`On est déjà ${formatCount(count, lang)}.`, "Merci d'en faire partie."]
+    : count === 0
+      ? ["Personne n'a encore signé.", 'Lance le mouvement.']
+      : count === 1
+        ? ['Une personne a signé.', 'Rejoins-la.']
+        : [`On est déjà ${formatCount(count, lang)}.`, 'Et toi\u00a0?']
+
+  return (
+    <>
+      {statement} <span className="whitespace-nowrap text-accent">{call}</span>
+    </>
+  )
+}
 
 /**
  * The petition-only part of the campaign page: the text being signed, recent
@@ -43,7 +62,7 @@ export function PetitionBody({
         </section>
       )}
 
-      <section className="mx-auto grid max-w-[var(--container-max)] gap-[var(--gap)] px-6 pt-6.5 min-[860px]:grid-cols-[1.5fr_1fr]">
+      <section className="mx-auto grid max-w-[var(--container-max)] gap-[var(--gap)] px-6 pt-13.5 min-[860px]:grid-cols-[var(--petition-columns)]">
         <Card className="p-[var(--pad)]">
           <Display as="h2" className="mb-2.5 text-2xl">
             Le texte qu&apos;on signe
@@ -55,17 +74,9 @@ export function PetitionBody({
               <div className="mb-3 text-sm font-extrabold text-ink">Dernières signatures</div>
               <ul className="flex flex-col gap-3">
                 {campaign.recentSignatures.map((signature, index) => (
-                  <li key={index} className="flex items-center gap-2.5">
-                    <InitialsAvatar name={signature.pseudo} size={28} />
-                    <span className="text-sm font-semibold text-ink">
-                      {signature.pseudo}
-                      {signature.city && (
-                        <span className="font-normal text-gray"> · {signature.city}</span>
-                      )}
-                    </span>
-                    <span className="ml-auto text-xs font-semibold text-gray">
-                      {formatRelativeTime(signature.createdAt, lang)}
-                    </span>
+                  <li key={index} className="text-base leading-5 text-ink">
+                    <span className="font-bold">{signature.pseudo}</span>
+                    {signature.city && <> · {signature.city}</>}
                   </li>
                 ))}
               </ul>
@@ -74,10 +85,10 @@ export function PetitionBody({
         </Card>
 
         <Card className="self-start p-[var(--pad)]">
-          <Display as="h2" className="mb-1 text-2xl">
+          <Display as="h2" className="mb-2.5 text-2xl">
             Nos paliers
           </Display>
-          <p className="m-0 mb-4 text-sm text-gray">
+          <p className="m-0 mb-3 text-base text-ink">
             Chaque seuil débloque une nouvelle étape de la lutte.
           </p>
           <div className="flex flex-col">
@@ -87,29 +98,23 @@ export function PetitionBody({
               return (
                 <div
                   key={tier.threshold}
-                  className={
-                    index < campaign.tiers.length - 1
-                      ? 'flex items-center gap-3 border-b border-ink-12 py-3'
-                      : 'flex items-center gap-3 py-3'
-                  }
+                  className={cn(
+                    'flex items-center gap-3 py-3',
+                    index < campaign.tiers.length - 1 && 'border-b border-ink-12',
+                  )}
                 >
-                  <span
-                    className={
-                      reached
-                        ? 'grid size-6.5 shrink-0 place-items-center rounded-full bg-accent text-xs font-extrabold text-white'
-                        : 'grid size-6.5 shrink-0 place-items-center rounded-full bg-soft text-xs font-extrabold text-gray'
-                    }
-                  >
+                  <span className="grid size-7.5 shrink-0 place-items-center rounded-full bg-accent text-xs font-extrabold text-white">
                     {reached ? '✓' : index + 1}
                   </span>
                   <div className="flex-1">
-                    <div className="text-sm font-extrabold text-ink">
+                    <div className="text-base font-extrabold text-ink">
                       {formatCount(tier.threshold, lang)} signatures
                     </div>
                     <div className="text-[0.8rem] text-gray">{tier.label}</div>
                   </div>
+                  {/* A status, not a campaign accent: `ok`, like `StatusBadge`. */}
                   {active ? (
-                    <Pill tone="accent">en cours</Pill>
+                    <Pill className="bg-ok text-white">en cours</Pill>
                   ) : (
                     reached && <Pill tone="soft">atteint</Pill>
                   )}
@@ -120,40 +125,44 @@ export function PetitionBody({
         </Card>
       </section>
 
-      <section className="mx-auto max-w-[var(--container-max)] px-6 pt-[var(--section-y)]">
-        <Card className="border-ink bg-ink p-10 text-center text-paper">
-          {/* `text-paper`: `Display` defaults to `text-ink`, invisible on this
-              card's dark background — overridden here, then the second
-              sentence overrides back to `text-yellow`. */}
-          <Display as="h2" className="text-[clamp(1.75rem,4vw,2.5rem)] text-paper">
-            On est déjà {formatCount(campaign.count, lang)}.{' '}
-            <span className="text-yellow">Manque plus que toi.</span>
-          </Display>
-          {signing.hasSigned ? (
-            // `border-paper text-paper` for the same reason as the `Display`
-            // above: `variant="outline"` is ink-on-transparent, invisible on
-            // this card's ink background. The header's identical button
-            // (`petition/counter-card.tsx`) sits on a paper card and needs no
-            // override — the inconsistency is the point, not a slip.
-            <Button variant="outline" size="lg" className="mt-5 border-paper text-paper" disabled>
-              ✓ Tu as signé — merci&nbsp;!
-            </Button>
-          ) : (
-            <SignModal
-              petitionId={campaign.id}
-              petitionTitle={campaign.title}
-              additionalFields={campaign.additionalFields}
-              citizen={signing.citizen}
-              lang={lang}
-              trigger={
-                <Button variant="yellow" size="lg" className="mt-5">
-                  ✍️ Ajouter ma signature
-                </Button>
-              }
-            />
-          )}
-        </Card>
-      </section>
+      {/* `clip`, not `hidden`: the hands overflow sideways but must still
+          hang down into the footer's margin. */}
+      <div className="overflow-x-clip">
+        <section className="relative mx-auto grid max-w-[var(--container-max)] gap-[var(--gap)] px-6 pt-[var(--gap)] min-[860px]:grid-cols-[var(--petition-columns)]">
+          <Card className="px-[var(--pad)] py-9 text-center">
+            <Display as="h2" className="text-2xl">
+              {ctaTitle(campaign.count, signing.hasSigned, lang)}
+            </Display>
+            {signing.hasSigned ? (
+              <Button variant="outline" size="lg" className="mt-5" disabled>
+                ✓ Tu as signé — merci&nbsp;!
+              </Button>
+            ) : (
+              <SignModal
+                petitionId={campaign.id}
+                petitionTitle={campaign.title}
+                additionalFields={campaign.additionalFields}
+                citizen={signing.citizen}
+                lang={lang}
+                trigger={{
+                  variant: 'primary',
+                  className: 'mt-5',
+                  children: 'Je signe la pétition',
+                }}
+              />
+            )}
+          </Card>
+
+          {/* Cropped at the footer's top edge, its `mt-[var(--section-y)]`
+              below this section. Hidden where it would cover the card. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-[-169px] bottom-[calc(-1*var(--section-y))] hidden h-[325px] w-[605px] overflow-hidden min-[1180px]:block"
+          >
+            <Image src="/petition-hands.svg" alt="" width={605} height={400} />
+          </div>
+        </section>
+      </div>
     </>
   )
 }
