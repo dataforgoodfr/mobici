@@ -37,7 +37,7 @@ export const AccountSessions: CollectionConfig = {
       index: true,
     },
     {
-      // How the person proved who they are: some pages will accept only some methods.
+      // How the person signed in. Gives no right: only memberships do.
       name: 'method',
       type: 'select',
       required: true,

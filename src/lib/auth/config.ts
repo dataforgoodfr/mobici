@@ -32,7 +32,8 @@ export const parseAuthConfig = (
   const syncMemberships = readBoolean('OIDC_SYNC_MEMBERSHIPS', env.OIDC_SYNC_MEMBERSHIPS)
 
   const missing = REQUIRED.filter((name) => !env[name])
-  const wanted = syncMemberships || env.OIDC_REQUIRED_ROLE || missing.length < REQUIRED.length
+  // The secret alone does not count: `compose.yaml` takes it from the environment.
+  const wanted = syncMemberships || env.OIDC_REQUIRED_ROLE || env.OIDC_ISSUER || env.OIDC_CLIENT_ID
   if (!wanted) return { oidc: null }
   if (missing.length > 0) throw new Error(`Signing in with OIDC requires ${missing.join(', ')}.`)
 

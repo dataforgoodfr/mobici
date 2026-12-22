@@ -162,7 +162,7 @@ describe('OIDC sign-in', () => {
     const [session] = await sessionsOf(account.id)
     expect(session).toMatchObject({ method: 'oidc', oidcSid: user.sid })
     expect(session.idToken).toBeTruthy()
-    const refreshToken = decryptSecret(session.refreshToken!, payload.secret)
+    const refreshToken = await decryptSecret(session.refreshToken!, payload.secret)
     expect(session.refreshToken).not.toBe(refreshToken)
     expect(refreshToken).toMatch(/^[0-9a-f-]{36}$/)
     expect(new Date(session.accessTokenExpiresAt!).getTime()).toBeGreaterThan(Date.now())
@@ -431,8 +431,8 @@ describe('OIDC sign-in', () => {
 
       const row = (await findSession(session.id))!
       expect(new Date(row.accessTokenExpiresAt!).getTime()).toBeGreaterThan(Date.now() + 60_000)
-      expect(decryptSecret(row.refreshToken!, payload.secret)).not.toBe(
-        decryptSecret(session.refreshToken!, payload.secret),
+      expect(await decryptSecret(row.refreshToken!, payload.secret)).not.toBe(
+        await decryptSecret(session.refreshToken!, payload.secret),
       )
       expect(row.idToken).toBeTruthy()
       // A refresh does not extend the session.

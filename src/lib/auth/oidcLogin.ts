@@ -189,7 +189,7 @@ export const completeLogin = async (
       lifetime: OIDC_SESSION_TTL_SECONDS,
       oidc: {
         oidcSid: typeof claims.sid === 'string' ? claims.sid : null,
-        ...oidcSessionData(tokens, payload.secret),
+        ...(await oidcSessionData(tokens, payload.secret)),
       },
     })
     return { ok: true, returnTo, sessionToken }

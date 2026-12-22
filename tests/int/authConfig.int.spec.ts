@@ -21,6 +21,12 @@ describe('parseAuthConfig', () => {
     expect(parse({ ...empty, OIDC_REQUIRED_ROLE: '', OIDC_SYNC_MEMBERSHIPS: '' }).oidc).toBeNull()
   })
 
+  it('ignores a secret alone, as compose.yaml passes it', () => {
+    expect(
+      parse({ OIDC_ISSUER: '', OIDC_CLIENT_ID: '', OIDC_CLIENT_SECRET: 'secret' }).oidc,
+    ).toBeNull()
+  })
+
   it('derives the provider URLs from the server URL, and requires no role by default', () => {
     expect(parse(oidcEnv)).toEqual({
       oidc: {

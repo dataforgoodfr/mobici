@@ -16,8 +16,10 @@ import {
 import type { Locale } from '@/lib/locale'
 
 /**
- * "Se connecter" — signup and login are the same flow, magic link only. Two
- * steps: capture the email, wait for the link. There is no in-page "I
+ * "Se connecter" — signup and login are the same flow. Magic link only: OIDC is
+ * offered on the sign-in page (`[lang]/connexion/page.tsx`).
+ *
+ * Two steps: capture the email, wait for the link. There is no in-page "I
  * clicked it" step — the emailed link opens a « Confirmer » page
  * (`[lang]/connexion/confirmer/page.tsx`) whose form POST lands the
  * citizen back on the site already signed in via a full navigation, so this

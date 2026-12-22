@@ -16,16 +16,18 @@ export const OIDC_SESSION_TTL_SECONDS = 12 * 60 * 60
 type TokenResponse = oidcClient.TokenEndpointResponse & { expiresIn(): number | undefined }
 
 /** The part of a token response a session keeps, ready to be stored. */
-export const oidcSessionData = (
+export const oidcSessionData = async (
   tokens: TokenResponse,
   secret: string,
-): Omit<OidcSessionData, 'oidcSid'> => {
+): Promise<Omit<OidcSessionData, 'oidcSid'>> => {
   const expiresIn = tokens.expiresIn()
   return {
     accessTokenExpiresAt:
       expiresIn !== undefined ? new Date(Date.now() + expiresIn * 1000).toISOString() : null,
     // A refresh may return neither: the ones already stored stay valid.
-    ...(tokens.refresh_token ? { refreshToken: encryptSecret(tokens.refresh_token, secret) } : {}),
+    ...(tokens.refresh_token
+      ? { refreshToken: await encryptSecret(tokens.refresh_token, secret) }
+      : {}),
     ...(tokens.id_token ? { idToken: tokens.id_token } : {}),
   }
 }
@@ -55,7 +57,7 @@ const refresh = async (
 ): Promise<boolean> => {
   const tokens = await oidcClient.refreshTokenGrant(
     await getOidcClient(),
-    decryptSecret(sealedRefreshToken, payload.secret),
+    await decryptSecret(sealedRefreshToken, payload.secret),
   )
 
   const oidc = requireOidcConfig()
@@ -68,7 +70,7 @@ const refresh = async (
   await payload.update({
     collection: 'account-sessions',
     id: session.id,
-    data: oidcSessionData(tokens, payload.secret),
+    data: await oidcSessionData(tokens, payload.secret),
   })
   if (oidc.syncMemberships) {
     const accountId = typeof session.account === 'object' ? session.account.id : session.account

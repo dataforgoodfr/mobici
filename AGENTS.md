@@ -88,9 +88,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **OIDC is optional, and nothing may assume Keycloak** (`src/lib/auth/config.ts`) : without a provider, everything must work with magic links. What only Keycloak has sits behind a setting.
 - **An OIDC identity is `(oidcIssuer, oidcSubject)`, never the email** (`findOrCreateOidcAccount()`) : a verified email only serves to join an existing account, the first time.
 - **The dashboard uses `getDashboardAccess()`, public pages `getAccount()`** : only the first checks an OIDC session with the provider, so public pages never wait for it.
-- **Only a membership gives rights, however the person signed in** (`src/lib/memberships.ts`) : admins add them, and `OIDC_SYNC_MEMBERSHIPS` adds the provider's at sign-in. Someone removed at the provider must also be removed here.
-- **`accessTokenExpiresAt` is also the refresh lock** (`claimRefresh()`) : two refreshes at once would end the session with a provider that rotates tokens.
-- **An OIDC account takes the first name as its pseudo** : a pseudo is public, so never the full name.
+- **Only a membership gives rights, however the person signed in** (`src/lib/memberships.ts`) : admins add them, and `OIDC_SYNC_MEMBERSHIPS` adds and removes the provider's at sign-in and at each token refresh. That needs the person to come back through the provider, so someone removed at the provider must also be removed here.
 - **Accounts are admin-only through Payload's API** : the public site goes through our own endpoints. A changed email becomes unverified and closes the account's sessions (hooks in `Accounts.ts`).
 - **Redemption rechecks the campaign before writing** : its status can change during the link's 30 minutes. When nothing is written, the citizen is still signed in and told why (`?magicLink=…`), never shown a page that looks like success.
 - **Magic-link redemption is single-use via an atomic `UPDATE … WHERE used_at IS NULL`** (`claimMagicLink()`), not check-then-write : two clicks at once would open two sessions and count the action twice. Every write of a redemption goes after that claim.
@@ -113,8 +111,6 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **`pnpm test:migrations`** : migrate → seed → down → up on a throwaway database, then the same with the base branch's migrations and seed already in, so a new migration meets existing rows. CI also fails when a collection changed without its migration (`.github/workflows/migrations.yml`).
 - **CI runs on every PR** (`.github/workflows/`) : format, lint, types, build, both test suites and the migration checks. Run `pnpm format`, `pnpm lint` and `pnpm exec tsc --noEmit` before pushing.
 - **Separate database** : both suites run against `DATABASE_URL_TEST` (see `.env.example`), not the dev database. `vitest.setup.ts` and `playwright.config.ts` each override `DATABASE_URL` before Payload's config is imported.
-- **OIDC tests use a mock provider** (`tests/helpers/oidcMock.ts`) : port 4010 for int tests, 4011 for e2e.
-- **Int tests cap the Payload pool at 3** (`vitest.setup.ts`) : each file opens its own, which exhausts a local Postgres.
 - **Fixtures clean up after themselves** : each run suffixes slugs and emails with a timestamp and deletes its own rows.
 
 ## Skills
