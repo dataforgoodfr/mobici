@@ -50,7 +50,7 @@ export const Memberships: CollectionConfig = {
       admin: {
         readOnly: true,
         description:
-          'Who gave it. « oidc » ones follow the identity provider, and only count when signed in through it.',
+          'Who gave it. « oidc » ones are updated when the person signs in through the identity provider: delete them here if someone leaves.',
       },
     },
   ],

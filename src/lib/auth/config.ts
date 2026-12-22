@@ -14,8 +14,6 @@ export type OidcConfig = {
 export type AuthConfig = {
   /** `null` when the installation has no identity provider: magic links only. */
   oidc: OidcConfig | null
-  /** Whether the dashboard refuses a session opened any other way. */
-  dashboardRequiresOidc: boolean
 }
 
 const REQUIRED = ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const
@@ -31,20 +29,14 @@ export const parseAuthConfig = (
   env: Record<string, string | undefined>,
   serverURL: string,
 ): AuthConfig => {
-  const dashboardRequiresOidc = readBoolean('DASHBOARD_REQUIRE_OIDC', env.DASHBOARD_REQUIRE_OIDC)
   const syncMemberships = readBoolean('OIDC_SYNC_MEMBERSHIPS', env.OIDC_SYNC_MEMBERSHIPS)
 
   const missing = REQUIRED.filter((name) => !env[name])
-  const wanted =
-    dashboardRequiresOidc ||
-    syncMemberships ||
-    env.OIDC_REQUIRED_ROLE ||
-    missing.length < REQUIRED.length
-  if (!wanted) return { oidc: null, dashboardRequiresOidc }
+  const wanted = syncMemberships || env.OIDC_REQUIRED_ROLE || missing.length < REQUIRED.length
+  if (!wanted) return { oidc: null }
   if (missing.length > 0) throw new Error(`Signing in with OIDC requires ${missing.join(', ')}.`)
 
   return {
-    dashboardRequiresOidc,
     oidc: {
       issuer: env.OIDC_ISSUER!,
       clientId: env.OIDC_CLIENT_ID!,

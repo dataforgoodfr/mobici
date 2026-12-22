@@ -555,10 +555,9 @@ describe('OIDC sign-in', () => {
       ).toEqual({ totalDocs: 0 })
     })
 
-    it('counts them only in a session from the provider', async () => {
-      const { account, headers } = await signIn('ms-link', { organizations: [slug('a')] })
-      expect(await slugsFor(headers)).toEqual([slug('a')])
-      expect(await slugsFor(await signedInHeaders(req, account.id))).toEqual([])
+    it('counts them however the person signs in', async () => {
+      const { account } = await signIn('ms-link', { organizations: [slug('a')] })
+      expect(await slugsFor(await signedInHeaders(req, account.id))).toEqual([slug('a')])
     })
 
     it('never touches the one an admin gave, and lists an organization once', async () => {
@@ -603,12 +602,10 @@ describe('OIDC sign-in', () => {
 
     it('without the setting, asks for no organization and gives no right', async () => {
       const oidc = requireOidcConfig()
-      const { headers } = await signIn('ms-off', { organizations: [slug('a')] })
       oidc.syncMemberships = false
       try {
         const { redirectUrl } = await startLogin(payload, null)
         expect(new URL(redirectUrl).searchParams.get('scope')).toBe('openid email profile')
-        expect(await slugsFor(headers)).toEqual([])
         const other = await signIn('ms-off-other', { organizations: [slug('a')] })
         expect(await membershipsOf(other.account.id)).toEqual([])
       } finally {

@@ -1,28 +1,15 @@
 import { ValidationError, type Payload, type Where } from 'payload'
 
-import { getAuthConfig } from '@/lib/auth/config'
-import type { Account, AccountSession } from '@/payload-types'
-
 export type ManagedOrganization = { id: number; name: string; slug: string }
 
-/**
- * The organizations a session may act for. Always ask with the session, not only the
- * account: a membership given by the provider counts only when it vouches for the
- * person right now, or someone removed there would come back with a magic link.
- */
+/** The organizations an account may act for, however it signed in. */
 export const listManagedOrganizations = async (
   payload: Payload,
-  session: AccountSession & { account: Account },
+  accountId: number,
 ): Promise<ManagedOrganization[]> => {
-  const providerCounts = session.method === 'oidc' && getAuthConfig().oidc?.syncMemberships
   const { docs } = await payload.find({
     collection: 'memberships',
-    where: {
-      and: [
-        { account: { equals: session.account.id } },
-        ...(providerCounts ? [] : [{ source: { equals: 'admin' } }]),
-      ],
-    },
+    where: { account: { equals: accountId } },
     populate: { organizations: { name: true, slug: true } },
     depth: 1,
     pagination: false,
@@ -42,6 +29,9 @@ export const listManagedOrganizations = async (
 /**
  * Makes the account's « oidc » memberships match what the provider says, and leaves the
  * ones an admin gave alone. An alias is matched to the organization with that slug.
+ *
+ * Only runs when the person comes through the provider: someone removed there keeps
+ * these memberships until an admin deletes them.
  */
 export const syncOidcMemberships = async (
   payload: Payload,

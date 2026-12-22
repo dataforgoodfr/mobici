@@ -6,7 +6,8 @@ import { getPayload } from 'payload'
 
 import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
-import { dashboardSignInPath, getDashboardAccess } from '@/lib/auth/dashboard'
+import { getDashboardAccess } from '@/lib/auth/dashboard'
+import { dashboardPath, loginPath } from '@/lib/auth/loginPaths'
 import { isLocale } from '@/lib/locale'
 import config from '@payload-config'
 
@@ -19,9 +20,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
   if (!isLocale(lang)) notFound()
 
   const payload = await getPayload({ config })
-  const requestHeaders = await headers()
-  const access = await getDashboardAccess(payload, requestHeaders)
-  if (!access) redirect(await dashboardSignInPath(payload, requestHeaders, lang))
+  const access = await getDashboardAccess(payload, await headers())
+  if (!access) redirect(loginPath(dashboardPath(lang)))
   const { account, organizations } = access
 
   return (

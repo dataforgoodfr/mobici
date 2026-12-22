@@ -2,17 +2,16 @@ import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { AuthConfig } from '@/lib/auth/config'
-import { dashboardSignInPath, getDashboardAccess } from '@/lib/auth/dashboard'
+import { getDashboardAccess } from '@/lib/auth/dashboard'
 import { consumeMagicLink } from '@/lib/auth/magicLink'
 import { accountSessionCookie, createAccountSession } from '@/lib/auth/session'
-import { getAccount } from '@/lib/auth/account'
 import config from '@/payload.config'
 
 import { rest } from '../helpers/rest'
 import { signedInHeaders } from '../helpers/signedInHeaders'
 
 // Its own file: the configuration is read once per process.
-const auth = vi.hoisted((): AuthConfig => ({ oidc: null, dashboardRequiresOidc: false }))
+const auth = vi.hoisted((): AuthConfig => ({ oidc: null }))
 vi.mock('@/lib/auth/config', async (original) => ({
   ...(await original<typeof import('@/lib/auth/config')>()),
   getAuthConfig: () => auth,
@@ -59,32 +58,6 @@ describe('an installation without an identity provider', () => {
     const token = await createAccountSession(req, accountId, 'oidc')
     const headers = new Headers({ Cookie: accountSessionCookie(token).split(';')[0] })
     expect(await getDashboardAccount(payload, headers)).toBeNull()
-  })
-
-  it('refuses a magic-link session where the provider is required, on the dashboard only', async () => {
-    const headers = await signedInHeaders(await createLocalReq({}, payload), accountId)
-    auth.dashboardRequiresOidc = true
-    try {
-      expect(await getDashboardAccount(payload, headers)).toBeNull()
-      expect((await getAccount(payload, headers))?.id).toBe(accountId)
-    } finally {
-      auth.dashboardRequiresOidc = false
-    }
-  })
-
-  it('goes straight to a required provider only when nobody is signed in', async () => {
-    const headers = await signedInHeaders(await createLocalReq({}, payload), accountId)
-    const signInPage = '/fr/connexion?next=dashboard'
-    expect(await dashboardSignInPath(payload, new Headers(), 'fr')).toBe(signInPage)
-    auth.dashboardRequiresOidc = true
-    try {
-      expect(await dashboardSignInPath(payload, new Headers(), 'fr')).toBe(
-        '/api/accounts/oidc/authorize?returnTo=%2Ffr%2Fdashboard',
-      )
-      expect(await dashboardSignInPath(payload, headers, 'fr')).toBe(signInPage)
-    } finally {
-      auth.dashboardRequiresOidc = false
-    }
   })
 
   it.each([
