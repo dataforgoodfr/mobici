@@ -20,6 +20,7 @@ test.describe('Citizen auth', () => {
 
   test('signs in via a real magic-link redirect, persists across reload, and logs out', async ({
     page,
+    browser,
   }) => {
     await page.goto('/fr')
 
@@ -40,12 +41,17 @@ test.describe('Citizen auth', () => {
 
     await expect(page.getByText('Regarde tes mails')).toBeVisible()
 
-    // A plain GET navigation, exactly what clicking the link in an inbox
-    // does — it only shows the confirm page; the « Confirmer » POST sets the
-    // session cookie and redirects to `/fr`.
+    // Another browser, or a mail scanner running scripts, gets the button: were the
+    // link redeemed here, the sign-in below would fail.
+    const other = await browser.newPage()
+    await other.goto(`/fr/connexion/confirmer?token=${devToken}`, { waitUntil: 'networkidle' })
+    await expect(other.getByText('Tu vas te connecter en tant que e•••@example.com')).toBeVisible()
+    await expect(other.getByRole('button', { name: 'Confirmer' })).toBeVisible()
+    await other.close()
+
+    // The browser that asked for the link goes straight through: the page POSTs its
+    // own form, which sets the session cookie and redirects to `/fr`.
     await page.goto(`/fr/connexion/confirmer?token=${devToken}`)
-    await expect(page.getByText('Tu vas te connecter en tant que e•••@example.com')).toBeVisible()
-    await page.getByRole('button', { name: 'Confirmer' }).click()
 
     // A generous timeout here: this navigation lands on a cold RSC render of
     // `TopNav` (reading the cookie via Payload's local API), and running
@@ -65,6 +71,7 @@ test.describe('Citizen auth', () => {
   })
 
   test('a second click on « Confirmer » does not lose the sign-in', async ({ page }) => {
+    // Not sent by a page of the site, so no `magic-link` cookie: the button stays.
     const response = await page.request.post('/api/accounts/magic-link', {
       data: { email: twiceEmail, pseudo: `Twice ${run}`, lang: 'fr' },
     })

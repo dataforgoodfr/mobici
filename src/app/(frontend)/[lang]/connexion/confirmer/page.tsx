@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createLocalReq, getPayload } from 'payload'
 
@@ -6,7 +7,7 @@ import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
 import { Button } from '@/components/ui/button'
 import type { Locale } from '@/lib/locale'
-import { deadLinkRedirect, peekMagicLink } from '@/lib/auth/magicLink'
+import { deadLinkRedirect, isRequestingBrowser, peekMagicLink } from '@/lib/auth/magicLink'
 import config from '@payload-config'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 const FORM_ID = 'confirm-magic-link'
 
 /**
- * Must never redeem on load, not even via a JS auto-submit: mail scanners open
+ * Redeems on load only in the browser that requested the link. Mail scanners open
  * every link, some run scripts, and would burn it before the citizen clicks.
  */
 export default async function ConfirmMagicLinkPage({
@@ -38,6 +39,7 @@ export default async function ConfirmMagicLinkPage({
 
   const link = typeof token === 'string' && token ? await peekMagicLink(req, token) : null
   if (!link) redirect(await deadLinkRedirect(req, token, lang))
+  const autoSubmit = isRequestingBrowser(await headers(), token as string)
 
   return (
     <main className="mx-auto max-w-[520px] px-6 py-[var(--section-y)]">
@@ -63,7 +65,7 @@ export default async function ConfirmMagicLinkPage({
           rather than a React handler, so it already holds before hydration. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `(function(){var sent=false;document.getElementById('${FORM_ID}').addEventListener('submit',function(e){if(sent)e.preventDefault();sent=true})})()`,
+          __html: `(function(){var sent=false,form=document.getElementById('${FORM_ID}');form.addEventListener('submit',function(e){if(sent)e.preventDefault();sent=true});${autoSubmit ? 'form.requestSubmit()' : ''}})()`,
         }}
       />
     </main>

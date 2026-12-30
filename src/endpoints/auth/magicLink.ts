@@ -2,10 +2,15 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
 import { accountSessionCookie, revokePreviousSession } from '@/lib/auth/session'
-import { consumeMagicLink, deadLinkRedirect, sendMagicLink } from '@/lib/auth/magicLink'
+import {
+  consumeMagicLink,
+  deadLinkRedirect,
+  magicLinkCookie,
+  sendMagicLink,
+} from '@/lib/auth/magicLink'
 import { MAX_EMAIL_LENGTH, MAX_PSEUDO_LENGTH } from '@/lib/limits'
 import type { Locale } from '@/lib/locale'
-import { readJsonBody, readLang } from '@/lib/request'
+import { isSameOrigin, readJsonBody, readLang } from '@/lib/request'
 import { getServerURL } from '@/lib/serverURL'
 import type { MagicLink } from '@/payload-types'
 
@@ -72,11 +77,16 @@ export const issueMagicLink = async (
     throw error
   }
 
-  return Response.json({
-    status: 'link-sent',
-    email,
-    ...(process.env.NODE_ENV !== 'production' ? { devToken: rawToken } : {}),
-  })
+  return Response.json(
+    {
+      status: 'link-sent',
+      email,
+      ...(process.env.NODE_ENV !== 'production' ? { devToken: rawToken } : {}),
+    },
+    // Login CSRF: another site could request a link to the attacker's own address, then
+    // open it here, and the cookie would sign the visitor in without a click.
+    isSameOrigin(req) ? { headers: { 'Set-Cookie': magicLinkCookie(rawToken) } } : undefined,
+  )
 }
 
 /**
@@ -105,13 +115,8 @@ export const confirmMagicLink: Endpoint = {
   path: '/magic-link/verify',
   method: 'post',
   handler: async (req: PayloadRequest) => {
-    // Login CSRF: SameSite=Lax doesn't stop a cross-site form from signing a
-    // visitor into an attacker's account. `Sec-Fetch-Site` also covers www
-    // redirects and `Origin: null`; `Origin` covers older browsers.
-    const sameOrigin =
-      req.headers.get('sec-fetch-site') === 'same-origin' ||
-      req.headers.get('origin') === new URL(getServerURL()).origin
-    if (!sameOrigin) {
+    // Login CSRF: another site could sign a visitor into an attacker's account.
+    if (!isSameOrigin(req)) {
       return new Response('Forbidden', { status: 403 })
     }
 

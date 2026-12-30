@@ -1,11 +1,12 @@
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { confirmMagicLink } from '@/endpoints/auth/magicLink'
+import { confirmMagicLink, requestMagicLink } from '@/endpoints/auth/magicLink'
 import {
   consumeMagicLink,
   createMagicLink,
   deadLinkRedirect,
+  isRequestingBrowser,
   maskEmail,
   peekMagicLink,
 } from '@/lib/auth/magicLink'
@@ -166,6 +167,29 @@ describe('magic link', () => {
     expect(again.headers.get('location')).toContain('/fr?magicLink=used')
     expect(again.headers.get('set-cookie')).toBeNull()
     expect(await peekMagicLink(req, rawToken)).toBeNull()
+  })
+
+  it('marks the browser that requested the link, for that link only', async () => {
+    const request = async (site: string) => {
+      const response = await requestMagicLink.handler({
+        ...req,
+        headers: new Headers({ 'sec-fetch-site': site }),
+        json: async () => ({ email: `account-auth-${run}-${site}@example.com`, pseudo: 'Sacha' }),
+      } as unknown as PayloadRequest)
+      const cookie = response.headers.get('set-cookie')
+      return { cookie, token: (await response.json()).devToken as string }
+    }
+
+    const { cookie, token } = await request('same-origin')
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).not.toContain(token)
+    const headers = new Headers({ cookie: cookie!.split(';')[0] })
+    expect(isRequestingBrowser(headers, token)).toBe(true)
+    expect(isRequestingBrowser(headers, 'another-token')).toBe(false)
+    expect(isRequestingBrowser(new Headers(), token)).toBe(false)
+
+    // Another site must not be able to mark a visitor's browser for the attacker's link.
+    expect((await request('cross-site')).cookie).toBeNull()
   })
 
   it('the confirm page is titled after the pending action', async () => {

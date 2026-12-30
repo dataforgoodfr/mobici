@@ -77,7 +77,6 @@ test.describe('Dashboard', () => {
     await expect(page.getByText(`On a envoyé un lien à ${linkEmail}`)).toBeVisible()
 
     await page.goto(`/fr/connexion/confirmer?token=${devToken}`)
-    await page.getByRole('button', { name: 'Confirmer' }).click()
 
     await expect(page).toHaveURL('/fr/dashboard', { timeout: 15000 })
     await expect(

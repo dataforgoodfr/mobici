@@ -20,7 +20,7 @@ import type { Locale } from '@/lib/locale'
  * offered on the sign-in page (`[lang]/connexion/page.tsx`).
  *
  * Two steps: capture the email, wait for the link. There is no in-page "I
- * clicked it" step — the emailed link opens a « Confirmer » page
+ * clicked it" step — the emailed link opens the confirm page
  * (`[lang]/connexion/confirmer/page.tsx`) whose form POST lands the
  * citizen back on the site already signed in via a full navigation, so this
  * modal has nothing to do once the link is sent. No cross-tab sync either:
