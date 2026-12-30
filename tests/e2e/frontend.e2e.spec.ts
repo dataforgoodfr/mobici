@@ -54,6 +54,19 @@ test.describe('Frontend', () => {
     await expect(page.getByRole('heading', { name: campaignFixture.petitionTitle })).toBeVisible()
   })
 
+  test('the footer links to an editable page', async ({ page }) => {
+    await page.goto('http://localhost:3000/fr')
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: campaignFixture.pageTitle })
+      .click()
+
+    await expect(page).toHaveURL(`http://localhost:3000/fr/pages/${campaignFixture.pageSlug}`)
+    await expect(
+      page.getByRole('heading', { level: 1, name: campaignFixture.pageTitle }),
+    ).toBeVisible()
+  })
+
   test('the segmented filter narrows the list to petitions only', async ({ page }) => {
     await page.goto('http://localhost:3000/fr')
     await page.getByRole('button', { name: 'Pétitions' }).click()

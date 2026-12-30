@@ -49,7 +49,7 @@ export default async function RootLayout({
             <MagicLinkNotice />
           </Suspense>
           {children}
-          <Footer />
+          <Footer lang={lang} />
         </div>
       </body>
     </html>

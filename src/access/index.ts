@@ -16,7 +16,7 @@ export const isAdmin: Access = ({ req }) => isAdminUser(req.user)
 
 export const isAdminFieldLevel: FieldAccess = ({ req }) => isAdminUser(req.user)
 
-/** Admins see everything; the public only sees campaigns that are not drafts. */
+/** Admins see everything; the public only sees campaigns, and editable pages, that are not drafts. */
 export const publishedCampaignOrAdmin: Access = ({ req }) => {
   if (isAdminUser(req.user)) return true
   return { status: { not_equals: 'draft' } }
