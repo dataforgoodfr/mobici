@@ -11,12 +11,26 @@ export const callEndpoint = async (
   payload: Payload,
   endpoint: Endpoint,
   body: Record<string, unknown>,
-  { id, citizen }: { id?: number | string; citizen?: number } = {},
+  {
+    id,
+    citizen,
+    formData,
+    headers = {},
+  }: {
+    id?: number | string
+    citizen?: number
+    /** A function runs when the endpoint reads the body. */
+    formData?: FormData | (() => Promise<FormData>)
+    headers?: Record<string, string>
+  } = {},
 ) => {
   const req = await createLocalReq({}, payload)
   if (citizen) req.headers = await signedInHeaders(req, citizen)
+  for (const [name, value] of Object.entries(headers)) req.headers.set(name, value)
   req.routeParams = { id }
   req.json = async () => body
+  req.formData = async () =>
+    typeof formData === 'function' ? formData() : (formData ?? new FormData())
   try {
     const response = await endpoint.handler(req)
     return { status: response.status, data: await response.json() }

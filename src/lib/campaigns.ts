@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import type { CampaignStatus } from '@/fields/campaign'
 import type { Locale } from '@/lib/locale'
+import type { ManagedOrganization } from '@/lib/memberships'
 import { mapOrganization, ORGANIZATION_SELECT, type OrganizationSummary } from '@/lib/organizations'
 import { resolveTarget, type ResolvedTarget } from '@/lib/resolveTarget'
 import { listRecentSignatures, type RecentSignature } from '@/lib/signatures'
@@ -262,6 +263,34 @@ export const getCampaign = async (
       })),
     targets: targets.map((target) => resolveTarget(target, doc)),
   }
+}
+
+/**
+ * THE ownership check of the dashboard: an interpellation run by one of these organizations,
+ * drafts included. One that belongs to someone else and one that does not exist are both `null`.
+ */
+export const getManagedInterpellation = async (
+  payload: Payload,
+  organizations: ManagedOrganization[],
+  id: unknown,
+): Promise<Interpellation | null> => {
+  const campaignId = Number(id)
+  if (!Number.isSafeInteger(campaignId) || organizations.length === 0) return null
+
+  const { docs } = await payload.find({
+    collection: 'interpellations',
+    where: {
+      and: [
+        { id: { equals: campaignId } },
+        { organization: { in: organizations.map((organization) => organization.id) } },
+      ],
+    },
+    ...WITH_ORGANIZATION,
+    limit: 1,
+    // The dashboard writes the French version.
+    locale: 'fr',
+  })
+  return docs[0] ?? null
 }
 
 /** Sums for the home hero's two stat cards. */
