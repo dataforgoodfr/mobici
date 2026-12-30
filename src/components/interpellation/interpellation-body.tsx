@@ -21,11 +21,14 @@ export function InterpellationBody({
   citizen,
   lang,
   mine,
+  preview = false,
 }: {
   campaign: Extract<CampaignDetail, { type: 'interpellation' }>
   citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
+  /** In the dashboard: shows the officials without letting anyone act. */
+  preview?: boolean
 }) {
   const hasReasons = Boolean(campaign.context || campaign.stakes)
 
@@ -58,7 +61,13 @@ export function InterpellationBody({
       )}
 
       {campaign.targets.length > 0 && (
-        <TargetList targets={campaign.targets} citizen={citizen} lang={lang} mine={mine} />
+        <TargetList
+          targets={campaign.targets}
+          citizen={citizen}
+          lang={lang}
+          mine={mine}
+          preview={preview}
+        />
       )}
     </>
   )

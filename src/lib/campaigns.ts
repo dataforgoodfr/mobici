@@ -50,14 +50,16 @@ export type TimelineStep = {
   state: 'done' | 'current' | 'upcoming'
 }
 
+export type InterpellationDetail = Extract<CampaignSummary, { type: 'interpellation' }> & {
+  context?: Interpellation['context']
+  stakes?: Interpellation['stakes']
+  demand?: Interpellation['demand']
+  timeline: TimelineStep[]
+  targets: ResolvedTarget[]
+}
+
 export type CampaignDetail =
-  | (Extract<CampaignSummary, { type: 'interpellation' }> & {
-      context?: Interpellation['context']
-      stakes?: Interpellation['stakes']
-      demand?: Interpellation['demand']
-      timeline: TimelineStep[]
-      targets: ResolvedTarget[]
-    })
+  | InterpellationDetail
   | (Extract<CampaignSummary, { type: 'petition' }> & {
       text?: Petition['text']
       recentSignatures: RecentSignature[]
@@ -198,6 +200,40 @@ export const listActiveCampaigns = async (
   ]
 }
 
+/** Everything the campaign page shows, once its document is loaded with its organization. */
+export const toInterpellationDetail = async (
+  payload: Payload,
+  doc: Interpellation,
+  locale: Locale,
+): Promise<InterpellationDetail> => {
+  // Sorted least-solicited first — the list's default order, and the reason
+  // `campaign-targets.submissionCount` is indexed. `limit: 500` is an honest
+  // ceiling for V0's seeded data, matching `listActiveCampaigns`'s `limit: 100`.
+  const { docs: targets } = await payload.find({
+    collection: 'campaign-targets',
+    where: { campaign: { equals: doc.id } },
+    sort: 'submissionCount',
+    depth: 0,
+    limit: 500,
+    locale,
+  })
+
+  return {
+    ...resolveInterpellation(doc),
+    context: doc.context ?? undefined,
+    stakes: doc.stakes ?? undefined,
+    demand: doc.demand ?? undefined,
+    timeline: (doc.timeline ?? [])
+      .filter((step) => Boolean(step.label))
+      .map((step) => ({
+        label: step.label as string,
+        dateLabel: step.dateLabel ?? undefined,
+        state: step.state,
+      })),
+    targets: targets.map((target) => resolveTarget(target, doc)),
+  }
+}
+
 /**
  * The single campaign at `/:organization/:slug`, resolved across both
  * collections. `validateUniqueCampaignSlug` guarantees a slug is unique
@@ -237,32 +273,24 @@ export const getCampaign = async (
   const doc = interpellations.docs[0]
   if (!doc) return null
 
-  // Sorted least-solicited first — the list's default order, and the reason
-  // `campaign-targets.submissionCount` is indexed. `limit: 500` is an honest
-  // ceiling for V0's seeded data, matching `listActiveCampaigns`'s `limit: 100`.
-  const { docs: targets } = await payload.find({
-    collection: 'campaign-targets',
-    where: { campaign: { equals: doc.id } },
-    sort: 'submissionCount',
-    depth: 0,
-    limit: 500,
+  return toInterpellationDetail(payload, doc, locale)
+}
+
+/** The interpellations an organization runs, drafts included, for its dashboard. */
+export const listManagedInterpellations = async (
+  payload: Payload,
+  organizationId: number,
+  locale: Locale,
+): Promise<CampaignSummary[]> => {
+  const { docs } = await payload.find({
+    collection: 'interpellations',
+    where: { organization: { equals: organizationId } },
+    ...WITH_ORGANIZATION,
+    pagination: false,
+    sort: '-createdAt',
     locale,
   })
-
-  return {
-    ...resolveInterpellation(doc),
-    context: doc.context ?? undefined,
-    stakes: doc.stakes ?? undefined,
-    demand: doc.demand ?? undefined,
-    timeline: (doc.timeline ?? [])
-      .filter((step) => Boolean(step.label))
-      .map((step) => ({
-        label: step.label as string,
-        dateLabel: step.dateLabel ?? undefined,
-        state: step.state,
-      })),
-    targets: targets.map((target) => resolveTarget(target, doc)),
-  }
+  return docs.map(resolveInterpellation)
 }
 
 /**

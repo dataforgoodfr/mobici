@@ -1,6 +1,7 @@
 import { isLocale, type Locale } from '@/lib/locale'
 
-export const dashboardPath = (lang: Locale): string => `/${lang}/dashboard`
+export const dashboardPath = (lang: Locale, organizationSlug?: string): string =>
+  `/${lang}/dashboard${organizationSlug ? `/${organizationSlug}` : ''}`
 
 const segments = (path: string): string[] => path.split(/[/?#]/)
 
