@@ -17,7 +17,6 @@ import { requiredInDefaultLocale } from '@/fields/validation'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
-  labels: { singular: 'Page', plural: 'Pages' },
   orderable: true,
   admin: {
     useAsTitle: 'title',

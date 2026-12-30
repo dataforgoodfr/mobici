@@ -11,7 +11,8 @@ export async function Footer({ lang }: { lang: Locale }) {
 
   return (
     // The petition page's hands hang down to this margin's edge (`petition-body.tsx`).
-    <footer className="mt-[var(--section-y)] bg-ink text-paper">
+    // `--accent`: the links' focus ring, unreadable here in an organization's dark colour.
+    <footer className="mt-[var(--section-y)] bg-ink text-paper [--accent:var(--paper)]">
       <div className="mx-auto max-w-[var(--container-max)] px-6 py-11.5">
         <div className="flex items-center gap-7">
           <Image src="/logo-mini.svg" alt="mobici" width={61} height={51} className="shrink-0" />
