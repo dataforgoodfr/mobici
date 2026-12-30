@@ -9,7 +9,7 @@ Two kinds of mobilisation:
 
 ## Getting started
 
-You need Node 22, pnpm 11, and an empty Postgres database — Payload creates the tables, but not the database itself.
+You need Node 22 (22.23.5 or later), pnpm 11, and an empty Postgres database — Payload creates the tables, but not the database itself.
 
 ```bash
 cp .env.example .env      # set DATABASE_URL (and DATABASE_URL_TEST)

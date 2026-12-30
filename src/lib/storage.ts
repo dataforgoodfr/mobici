@@ -32,10 +32,9 @@ function clientConfig(): S3ClientConfig {
 export function storagePlugin(): Plugin {
   return s3Storage({
     enabled: Boolean(bucket),
-    // Without a `prefix` option the plugin adds no field to `media`, enabled
-    // or not, so the schema — and the migrations, generated with it disabled —
-    // is the same either way. Not `alwaysInsertFields`: in 3.85 it inserts
-    // `prefix` only while disabled, which splits the two schemas instead.
+    // Without a `prefix` option the plugin only adds `_objectKey` to `media`,
+    // and only when enabled. `Media.ts` declares it too, so the schema — and the
+    // migrations, generated with the plugin disabled — is the same either way.
     bucket: bucket || '',
     collections: { media: true },
     config: clientConfig(),

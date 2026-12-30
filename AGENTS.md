@@ -10,7 +10,7 @@
 ## Stack
 
 - **Next.js 16** : App Router, Turbopack. Two route groups — `(frontend)` for the public site, `(payload)` for the admin panel and API.
-- **Payload 3.85** : CMS, admin panel, auth, REST + GraphQL. Config in `src/payload.config.ts`.
+- **Payload 3.97** : CMS, admin panel, auth, REST + GraphQL. Config in `src/payload.config.ts`.
 - **Postgres** : via `@payloadcms/db-postgres`. Schema is pushed automatically in dev.
 - **Drizzle** : not used directly except for atomic updates in raw SQL, through `getDb()` (`src/lib/db.ts`).
 - **`openid-client` 6** : OIDC sign-in (`src/lib/auth/oidcClient.ts`), optional.
@@ -77,7 +77,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **A modal's trigger is passed as props, not as an element** (`SignModal`) : an element built by a server component loses its classes in Base UI's server render.
 - **Every channel type must be actionable end to end** : `CHANNEL_TYPES` (`src/fields/channels.ts`) and the `deepLink()` switch in `interpeller-modal.tsx` are one decision in two files — adding a type without its link would let an admin configure a channel the public flow can only show as inert text. That is why there is no catch-all `other`.
 - **Nothing host-specific in the repo** : mobici is meant to be installed by others, so whatever depends on the host is an environment variable, and a deployment's own configuration lives with that deployment.
-- **Uploads go to S3 when `S3_BUCKET` is set, to `media/` otherwise** (`src/lib/storage.ts`) : the plugin gets neither `prefix` nor `alwaysInsertFields`, so it adds no field and the schema is the same either way — migrations are generated with it off. After a Payload upgrade, `S3_BUCKET=x pnpm payload migrate:create --skip-empty check` must create nothing.
+- **Uploads go to S3 when `S3_BUCKET` is set, to `media/` otherwise** (`src/lib/storage.ts`) : the plugin adds `_objectKey` to `media` only when enabled, so `Media.ts` declares it too and the schema is the same either way — migrations are generated with it off. CI fails if the two differ (`migrations.yml`).
 - **The image must run on a read-only root filesystem** : only `/tmp` and `.next/cache` are writable, so a feature that writes to disk at runtime (ISR, local uploads) needs a cache handler or S3 instead. Check with `docker run --read-only --tmpfs /tmp --tmpfs /app/.next/cache …`.
 
 ## Auth
@@ -117,7 +117,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 ## Skills
 
 - **`payload`** (`.claude/skills/payload/`) : Payload CMS reference — collections, fields, hooks, access control, queries, adapters, endpoints. Start at `SKILL.md`, then `reference/` for detail. Use it for anything touching `payload.config.ts` or a collection, and when debugging validation, access control, relationship queries, transactions or hook behaviour.
-- **The `payload` skill is Payload's own, copied at a v3 tag** (`packages/payload/skills/payload` in payloadcms/payload, v3.97.0 today) : refresh it when upgrading Payload, never from `main`, which documents Payload 4.
+- **The `payload` skill is Payload's own, copied at a v3 tag** (`tools/claude-plugin/skills/payload` in payloadcms/payload, v3.97.0 today) : refresh it when upgrading Payload, never from `main`, which documents Payload 4.
 
 ## Commands
 

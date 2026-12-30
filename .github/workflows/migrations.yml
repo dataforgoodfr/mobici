@@ -42,8 +42,10 @@ jobs:
       - name: Check for missing migrations
         run: |
           pnpm payload migrate:create ci_drift_check --skip-empty
+          # The S3 plugin must not change the schema (src/lib/storage.ts).
+          S3_BUCKET=x pnpm payload migrate:create ci_drift_check_s3 --skip-empty
           if [ -n "$(git status --porcelain src/migrations)" ]; then
-            echo "::error::Schema changed without a migration. Run 'pnpm payload migrate:create <name>' and commit the result."
+            echo "::error::Schema changed without a migration. Run 'pnpm payload migrate:create <name>' and commit the result. If only ci_drift_check_s3 is listed, declare the S3 plugin's new fields in src/collections/Media.ts first."
             git status --porcelain src/migrations
             exit 1
           fi
