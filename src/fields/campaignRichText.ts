@@ -10,7 +10,10 @@ import {
 } from '@payloadcms/richtext-lexical'
 import type { RichTextField } from 'payload'
 
-/** A campaign text, limited to the formats that the dashboard will offer campaigners too. */
+/**
+ * A text campaigners also write in the dashboard. Allows only what `src/lib/richText.ts` keeps
+ * there: anything more would be lost the next time they save.
+ */
 export const campaignRichText = (name: string, description: string): RichTextField => ({
   name,
   type: 'richText',

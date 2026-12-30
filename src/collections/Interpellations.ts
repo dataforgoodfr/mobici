@@ -1,6 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedCampaignOrAdmin } from '@/access'
+import {
+  deleteDraftInterpellation,
+  saveInterpellation,
+  setInterpellationStatus,
+} from '@/endpoints/manageInterpellation'
 import { campaignBaseFields } from '@/fields/campaign'
 import { campaignRichText } from '@/fields/campaignRichText'
 import { channelTypeField } from '@/fields/channels'
@@ -21,6 +26,7 @@ export const Interpellations: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  endpoints: [saveInterpellation, setInterpellationStatus, deleteDraftInterpellation],
   hooks: {
     beforeValidate: [validateUniqueCampaignSlug('interpellations')],
   },

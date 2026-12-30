@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '@/access'
+import { createInterpellation } from '@/endpoints/manageInterpellation'
 import { slugField, validateOrganizationSlug } from '@/fields/slug'
 import { validateOrganizationColor } from '@/lib/organizationColor'
 
@@ -18,6 +19,7 @@ export const Organizations: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  endpoints: [createInterpellation],
   hooks: {
     // `memberships.organization` is required, so the foreign key alone would refuse.
     beforeDelete: [
