@@ -52,8 +52,8 @@ describe('access control', () => {
   })
 
   // Payload's own jobs collection, global and endpoints default to « any signed-in user ».
-  it('a citizen cannot read, write or run the scheduled jobs', async () => {
-    const req = { user: citizen, payload } as unknown as PayloadRequest
+  it('no signed-in user can read, write or run the scheduled jobs', async () => {
+    const req = { user: { id: 1, collection: 'admins' }, payload } as unknown as PayloadRequest
     const jobs = payload.config.collections.find((c) => c.slug === 'payload-jobs')!
     const stats = payload.config.globals.find((g) => g.slug === 'payload-jobs-stats')!
     const rules = [

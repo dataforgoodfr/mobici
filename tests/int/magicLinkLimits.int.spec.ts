@@ -1,7 +1,7 @@
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { requestMagicLink } from '@/endpoints/magicLink'
+import { requestMagicLink } from '@/endpoints/auth/magicLink'
 import config from '@/payload.config'
 
 let payload: Payload

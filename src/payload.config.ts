@@ -85,7 +85,7 @@ const config = buildConfig({
   plugins: [storagePlugin()],
   onInit: ensureBucket,
   // Runs inside the Node server, from its first API or admin request on. No role
-  // may drive it: Payload's defaults would let any signed-in citizen do so.
+  // may drive it: Payload's defaults would let any signed-in user do so.
   jobs: {
     tasks: [deleteExpiredMagicLinks],
     autoRun: [{ queue: 'default' }],
