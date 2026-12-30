@@ -25,6 +25,7 @@
 - `/:lang/:organization/:slug` : a mobilisation, either type. Self-contained and shareable.
 - `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
 - `/:lang/connexion` : the sign-in page, and where a refused OIDC sign-in lands. `?next=dashboard` leads there afterwards.
+- `/:lang/pages/:slug` : a page written in the admin (legal notice, privacy…).
 - `/:lang/dashboard` : the signed-in account and its organizations.
 - `/admin` : Payload admin panel.
 - `/api/*` : Payload REST API. `/api/graphql` for GraphQL.
@@ -51,6 +52,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - `memberships` : an account's right to run an organization's campaigns. `source` says who gave it: `admin` or `oidc`.
 - `account-sessions` : one signed-in device; deleting the row signs it out. Server-only.
 - `magic-links` : pending token + the action to perform when it is confirmed. Server-only.
+- `pages` : the installation's own pages (legal notice, privacy…); the footer links to the `showInFooter` ones, in the admin's drag-and-drop order.
 - `admins` : platform administrators.
 - `media` : uploads.
 
@@ -100,7 +102,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 ## i18n
 
 - **Locales** : `fr` (default) + `en`, `fallback: true`.
-- **Localized** : editorial text a nonprofit authors — titles, taglines, context/demand, petition text, timeline and tier labels, field-definition labels, pre-written messages.
+- **Localized** : editorial text a nonprofit or an admin authors — titles, page texts, taglines, context/demand, petition text, timeline and tier labels, field-definition labels, pre-written messages.
 - **Not localized** : slugs, emails, handles, counters, and everything on the submission/signature side.
 - **Never combine `required: true` with `localized: true`** : Payload validates the locale being written and ignores the fallback chain, so saving an English translation would demand every mandatory French field be retyped. Use `requiredInDefaultLocale()` from `src/fields/validation.ts`.
 - **The admin interface is not localized** : field labels, descriptions and admin copy stay in English.

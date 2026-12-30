@@ -79,6 +79,7 @@ export interface Config {
     'account-sessions': AccountSession;
     memberships: Membership;
     'magic-links': MagicLink;
+    pages: Page;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -109,6 +110,7 @@ export interface Config {
     'account-sessions': AccountSessionsSelect<false> | AccountSessionsSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'magic-links': MagicLinksSelect<false> | MagicLinksSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -596,6 +598,43 @@ export interface MagicLink {
   createdAt: string;
 }
 /**
+ * Drag the rows to set the order of the footer links.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  _order?: string | null;
+  title?: string | null;
+  /**
+   * Used in the URL. Leave empty to generate it from the title.
+   */
+  slug: string;
+  /**
+   * Drafts are hidden from the public site.
+   */
+  status: 'draft' | 'published';
+  showInFooter?: boolean | null;
+  text?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -666,6 +705,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'magic-links';
         value: number | MagicLink;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -960,6 +1003,20 @@ export interface MagicLinksSelect<T extends boolean = true> {
         type?: T;
         payload?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  slug?: T;
+  status?: T;
+  showInFooter?: T;
+  text?: T;
   updatedAt?: T;
   createdAt?: T;
 }

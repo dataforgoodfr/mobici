@@ -44,11 +44,7 @@ export const slugField = (from = 'title'): TextField => ({
  * The routes next to `[organization]` in `src/app/(frontend)/[lang]/`: they win over an
  * organization with the same slug, whose page would silently disappear.
  */
-export const RESERVED_ORGANIZATION_SLUGS = [
-  'connexion',
-  'dashboard',
-  'pages', // not a route yet: #35
-]
+export const RESERVED_ORGANIZATION_SLUGS = ['connexion', 'dashboard', 'pages']
 
 // A custom `validate` replaces Payload's default one, so `required` and length checks run here.
 // Typed loosely so it fits `slugField`'s `TextField` union, `hasMany` branch included.

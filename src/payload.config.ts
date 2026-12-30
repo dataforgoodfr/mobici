@@ -9,6 +9,7 @@ import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
 import { Organizations } from './collections/Organizations'
 import { Interpellations } from './collections/Interpellations'
+import { Pages } from './collections/Pages'
 import { Petitions } from './collections/Petitions'
 import { areasLookup } from './endpoints/areasLookup'
 import { CampaignTargets } from './collections/CampaignTargets'
@@ -56,6 +57,7 @@ export default buildConfig({
     AccountSessions,
     Memberships,
     MagicLinks,
+    Pages,
   ],
   // Editorial content is authored per locale; slugs, emails, handles, counters and
   // everything on the submission/signature side stay single-valued.

@@ -26,6 +26,8 @@ export const campaignFixture = {
   targetTwoName: `Bao Nguyen ${run}`,
   timelineCurrentLabel: `Vote en commission ${run}`,
   petitionTierTwoLabel: `On accélère ${run}`,
+  pageSlug: `e2e-page-${run}`,
+  pageTitle: `E2E page ${run}`,
   signatureCity: `Lyon ${run}`,
   petitionAdditionalFieldLabel: `Code postal ${run}`,
   /** The address the signing test signs with — cleaned up by pattern below. */
@@ -51,6 +53,7 @@ let secondPetitionId: number | undefined
 let targetOneId: number | undefined
 let targetTwoId: number | undefined
 let citizenId: number | undefined
+let pageId: number | undefined
 
 /**
  * Seeds one organization with one active interpellation (a full fixture:
@@ -59,6 +62,17 @@ let citizenId: number | undefined
  */
 export async function seedCampaignFixture(): Promise<void> {
   const payload = await getPayload({ config })
+
+  const page = await payload.create({
+    collection: 'pages',
+    data: {
+      slug: campaignFixture.pageSlug,
+      title: campaignFixture.pageTitle,
+      status: 'published',
+      showInFooter: true,
+    },
+  })
+  pageId = page.id
 
   const org = await payload.create({
     collection: 'organizations',
@@ -308,6 +322,9 @@ export async function cleanupCampaignFixture(): Promise<void> {
   }
   if (secondPetitionId) {
     await payload.delete({ collection: 'petitions', id: secondPetitionId })
+  }
+  if (pageId) {
+    await payload.delete({ collection: 'pages', id: pageId })
   }
   if (orgId) {
     await payload.delete({ collection: 'organizations', id: orgId })

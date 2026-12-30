@@ -79,6 +79,12 @@ const ORGANIZATIONS = [
   },
 ]
 
+const PAGES = [
+  ['mentions-legales', 'Mentions légales'],
+  ['rgpd', 'RGPD'],
+  ['contact', 'Contact'],
+] as const
+
 const TARGETS = [
   [
     'Amel',
@@ -221,6 +227,7 @@ type SeedCollection =
   | 'campaign-targets'
   | 'accounts'
   | 'petition-signatures'
+  | 'pages'
 
 /**
  * Create the document, or update it if its natural key already matches — so the
@@ -518,6 +525,22 @@ export const seed = async (payload: Payload): Promise<void> => {
   }
 
   payload.logger.info(`petition signatures: ${CITIZENS.length} on zones-ecoles`)
+  for (const [slug, title] of PAGES) {
+    await upsert(
+      payload,
+      'pages',
+      { slug: { equals: slug } },
+      {
+        slug,
+        title,
+        status: 'published',
+        showInFooter: true,
+        text: richText(['Texte à rédiger.']),
+      },
+    )
+  }
+
+  payload.logger.info(`pages: ${PAGES.length}`)
   payload.logger.info('Seed complete.')
 }
 
