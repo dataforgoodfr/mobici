@@ -290,6 +290,9 @@ export const seed = async (payload: Payload): Promise<void> => {
         "La proposition de loi déposée le 3 décembre 2024 étend aux policiers la présomption de légitime défense déjà accordée aux gendarmes : en cas de tir, ce ne serait plus à la justice de prouver que l'usage de la force était nécessaire, mais aux victimes et à leurs familles de prouver le contraire.",
         "Adoptée par l'Assemblée nationale le 7 juillet 2026 (313 voix contre 199, 5 abstentions), elle est désormais entre les mains du Sénat.",
       ]),
+      stakes: richText([
+        "Sans enquête complète après un tir, les familles n'ont plus de recours, et la confiance dans la police recule encore.",
+      ]),
       demand: richText([
         "On ne renverse pas la charge de la preuve quand il s'agit de vies humaines. Ce texte ne protège pas les policiers qui font leur travail dans le respect de la loi — il protège ceux qui ne le font pas.",
         "Interpellez les sénateur·rices avant l'examen en commission : demandez-leur de voter contre.",

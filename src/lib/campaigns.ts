@@ -52,6 +52,7 @@ export type TimelineStep = {
 export type CampaignDetail =
   | (Extract<CampaignSummary, { type: 'interpellation' }> & {
       context?: Interpellation['context']
+      stakes?: Interpellation['stakes']
       demand?: Interpellation['demand']
       timeline: TimelineStep[]
       targets: ResolvedTarget[]
@@ -250,6 +251,7 @@ export const getCampaign = async (
   return {
     ...resolveInterpellation(doc),
     context: doc.context ?? undefined,
+    stakes: doc.stakes ?? undefined,
     demand: doc.demand ?? undefined,
     timeline: (doc.timeline ?? [])
       .filter((step) => Boolean(step.label))

@@ -40,7 +40,8 @@ export function InterpellationVisual({
           {formatCount(campaign.count, lang)}
         </div>
         <div className="text-xs font-bold">
-          interpellations · {formatCount(campaign.targets.length, lang)} cibles
+          interpellations
+          {campaign.targets.length > 0 && ` · ${formatCount(campaign.targets.length, lang)} cibles`}
         </div>
         {/* The citizen's own share of that total. Inside the already-floating
             card, so it shifts nothing on the page — and absent entirely for a
