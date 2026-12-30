@@ -295,7 +295,6 @@ test.describe('Frontend', () => {
     await expect(page.getByTestId('my-submission-count')).toHaveCount(0)
 
     await page.goto(`http://localhost:3000/fr/connexion/confirmer?token=${devToken}`)
-    await page.getByRole('button', { name: 'Confirmer' }).click()
 
     // Redirected back to the campaign, target two's counter now moved.
     await expect(page).toHaveURL(campaignURL)
@@ -387,7 +386,6 @@ test.describe('Frontend', () => {
     await expect(page.getByText('Clique sur le lien envoyé à')).toBeVisible()
 
     await page.goto(`http://localhost:3000/fr/connexion/confirmer?token=${devToken}`)
-    await page.getByRole('button', { name: 'Confirmer' }).click()
 
     // Redirected back to the plain petition URL — no « just signed » flag,
     // the page derives the whole confirmation from the signature itself.

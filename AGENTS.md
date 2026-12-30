@@ -23,7 +23,7 @@
 - `/:lang` : all active mobilisations, across organizations.
 - `/:lang/:organization` : organization page and its mobilisations.
 - `/:lang/:organization/:slug` : a mobilisation, either type. Self-contained and shareable.
-- `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
+- `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Redeems on load only in the browser that requested the link (`magic-link` cookie), otherwise on a click: mail scanners would burn the link.
 - `/:lang/connexion` : the sign-in page, and where a refused OIDC sign-in lands. `?next=dashboard` leads there afterwards.
 - `/:lang/dashboard` : the signed-in account and its organizations.
 - `/admin` : Payload admin panel.

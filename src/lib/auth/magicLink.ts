@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm'
-import type { PayloadRequest } from 'payload'
+import { parseCookies, type PayloadRequest } from 'payload'
 
 import { findOrCreateVerifiedAccount } from '@/lib/auth/account'
+import { authCookie } from '@/lib/auth/cookies'
 import { performPendingAction } from '@/lib/auth/pendingAction'
 import { createAccountSession } from '@/lib/auth/session'
 import { hashToken, newToken } from '@/lib/auth/tokens'
@@ -11,6 +12,17 @@ import { getServerURL } from '@/lib/serverURL'
 import type { Account, MagicLink } from '@/payload-types'
 
 const MAGIC_LINK_TTL_MS = 30 * 60 * 1000 // 30 min
+const COOKIE_NAME = 'magic-link'
+
+/**
+ * Marks the browser that asked for a link. One cookie, so only its latest link skips
+ * the button. The hash, not the token: the cookie alone must not redeem anything.
+ */
+export const magicLinkCookie = (rawToken: string): string =>
+  authCookie(COOKIE_NAME, hashToken(rawToken), MAGIC_LINK_TTL_MS / 1000)
+
+export const isRequestingBrowser = (headers: Headers, rawToken: string): boolean =>
+  parseCookies(headers).get(COOKIE_NAME) === hashToken(rawToken)
 
 /**
  * Issues a magic link and returns its raw token, which is stored nowhere: only
@@ -56,15 +68,15 @@ const INTENT_COPY: Record<
   login: {
     subject: 'Ton lien de connexion mobici',
     title: 'Confirme ta connexion à mobici',
-    lead: 'Ouvre ce lien puis clique sur « Confirmer » pour te connecter à mobici',
+    lead: 'Ouvre ce lien pour te connecter à mobici',
   },
   'petition-signature': {
     subject: 'Confirme ta signature',
-    lead: 'Ouvre ce lien puis clique sur « Confirmer » pour valider ta signature',
+    lead: 'Ouvre ce lien pour valider ta signature',
   },
   'interpellation-submission': {
     subject: 'Confirme ton interpellation',
-    lead: 'Ouvre ce lien puis clique sur « Confirmer » pour valider ton interpellation',
+    lead: 'Ouvre ce lien pour valider ton interpellation',
   },
 }
 
