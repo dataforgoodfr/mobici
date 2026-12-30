@@ -111,12 +111,16 @@ describe('acting with an account session', () => {
     await payload.delete({ collection: 'organizations', id: orgId })
   })
 
+  // A fresh address each time: one gets a single link per minute.
+  let sent = 0
+  const form = () => ({ ...visitor, email: `actions-${run}-visitor-${sent++}@example.com` })
+
   const sign = async (headers: Headers) =>
-    (await rest('POST', `/petitions/${petitionId}/sign`, headers, visitor)).json()
+    (await rest('POST', `/petitions/${petitionId}/sign`, headers, form())).json()
   const interpellate = async (headers: Headers) =>
     (
       await rest('POST', `/campaign-targets/${targetId}/interpellate`, headers, {
-        ...visitor,
+        ...form(),
         channelId,
       })
     ).json()

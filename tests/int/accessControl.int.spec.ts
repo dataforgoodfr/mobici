@@ -51,6 +51,21 @@ describe('access control', () => {
     expect(open).toEqual([])
   })
 
+  // Payload's own jobs collection, global and endpoints default to « any signed-in user ».
+  it('no signed-in user can read, write or run the scheduled jobs', async () => {
+    const req = { user: { id: 1, collection: 'admins' }, payload } as unknown as PayloadRequest
+    const jobs = payload.config.collections.find((c) => c.slug === 'payload-jobs')!
+    const stats = payload.config.globals.find((g) => g.slug === 'payload-jobs-stats')!
+    const rules = [
+      ...(['read', 'create', 'update', 'delete'] as const).map((op) => jobs.access[op]),
+      stats.access.read,
+      stats.access.update,
+      ...Object.values(payload.config.jobs.access!),
+    ]
+    for (const rule of rules) expect(await rule!({ req })).toBe(false)
+    expect(rules).toHaveLength(9)
+  })
+
   describe('admins', () => {
     it('the public cannot create an admin account', async () => {
       await expect(
