@@ -18,7 +18,7 @@ importers:
         specifier: 3.97.0
         version: 3.97.0(payload@3.97.0(graphql@16.14.2)(typescript@5.7.3))
       '@payloadcms/email-nodemailer':
-        specifier: ^3.97.0
+        specifier: 3.97.0
         version: 3.97.0(payload@3.97.0(graphql@16.14.2)(typescript@5.7.3))
       '@payloadcms/next':
         specifier: 3.97.0
@@ -11325,7 +11325,7 @@ snapshots:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.4)
       picomatch: 4.0.4
-      postcss: 8.5.16
+      postcss: 8.5.23
       rollup: 4.62.2
       tinyglobby: 0.2.17
     optionalDependencies:
