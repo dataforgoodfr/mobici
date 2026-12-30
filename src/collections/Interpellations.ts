@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedCampaignOrAdmin } from '@/access'
 import { campaignBaseFields } from '@/fields/campaign'
+import { campaignRichText } from '@/fields/campaignRichText'
 import { channelTypeField } from '@/fields/channels'
 import { requiredInDefaultLocale } from '@/fields/validation'
 import { validateUniqueCampaignSlug } from '@/hooks/validateUniqueCampaignSlug'
@@ -25,18 +26,9 @@ export const Interpellations: CollectionConfig = {
   },
   fields: [
     ...campaignBaseFields(),
-    {
-      name: 'context',
-      type: 'richText',
-      localized: true,
-      admin: { description: '« Le contexte » block.' },
-    },
-    {
-      name: 'demand',
-      type: 'richText',
-      localized: true,
-      admin: { description: "« Ce qu'on demande » block." },
-    },
+    campaignRichText('context', '« Le contexte » block.'),
+    campaignRichText('stakes', '« Les enjeux » block, hidden when empty.'),
+    campaignRichText('demand', "« Ce qu'on demande » block."),
     {
       name: 'timeline',
       type: 'array',

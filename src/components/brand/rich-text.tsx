@@ -3,15 +3,13 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 
 import { cn } from '@/lib/utils'
 
+const RICH_TEXT_CLASS =
+  '[&>*+*]:mt-3 [&_a]:font-semibold [&_a]:underline [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:leading-normal [&_ul]:list-disc [&_ul]:pl-6'
+
 /**
- * Wraps Payload's `RichText` with the paragraph spacing shared by `context`,
- * `demand` and the petition `text` field. Styled by hand with a couple of
- * arbitrary selectors rather than `@tailwindcss/typography`, since today's
- * content is just paragraphs. If editors start using headings, lists or links
- * in these fields, install the plugin and swap the classes below for `prose`
- * rather than growing this selector list. The generated type for these fields
- * in `payload-types.ts` is a structural `{ root: {...} }` object, not
- * `SerializedEditorState` — this is the one place that cast happens.
+ * Wraps Payload's `RichText` with the spacing, list and link styles shared by the campaign
+ * texts. The generated type for these fields in `payload-types.ts` is a structural
+ * `{ root: {...} }` object, not `SerializedEditorState` — this is the one place that cast happens.
  */
 export function RichText({
   data,
@@ -25,7 +23,7 @@ export function RichText({
   return (
     <RichTextRenderer
       data={data as SerializedEditorState}
-      className={cn('[&_p+p]:mt-3 [&_p]:leading-normal', className)}
+      className={cn(RICH_TEXT_CLASS, className)}
     />
   )
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Card } from '@/components/brand/card'
 import { Display } from '@/components/brand/display'
 import { RichText } from '@/components/brand/rich-text'
@@ -7,9 +9,10 @@ import type { CampaignDetail } from '@/lib/campaigns'
 import type { AccountIdentity } from '@/lib/auth/account'
 import type { Locale } from '@/lib/locale'
 import type { CitizenSubmissions } from '@/lib/submissions'
+import { cn } from '@/lib/utils'
 
 /**
- * The interpellation-only part of the campaign page: timeline, contexte/demande,
+ * The interpellation-only part of the campaign page: timeline, texts,
  * target list. Kept out of `page.tsx` so the route stays a thin data-fetch +
  * branch, the same shape `PetitionBody` takes.
  */
@@ -24,28 +27,58 @@ export function InterpellationBody({
   lang: Locale
   mine: CitizenSubmissions
 }) {
+  const hasReasons = Boolean(campaign.context || campaign.stakes)
+
   return (
     <>
       <Timeline steps={campaign.timeline} />
 
-      {(campaign.context || campaign.demand) && (
+      {(hasReasons || campaign.demand) && (
         <section className="mx-auto grid max-w-[var(--container-max)] gap-[var(--gap)] px-6 pt-6.5 sm:grid-cols-2">
-          <Card className="p-[var(--pad)]">
-            <Display as="h3" className="mb-2.5 text-2xl">
-              Le contexte
-            </Display>
-            <RichText data={campaign.context} className="text-gray" />
-          </Card>
-          <Card className="self-start bg-soft p-[var(--pad)]">
-            <Display as="h3" className="mb-2.5 text-2xl">
-              Ce qu&apos;on demande
-            </Display>
-            <RichText data={campaign.demand} />
-          </Card>
+          {hasReasons && (
+            <div className="grid content-start gap-[var(--gap)]">
+              {campaign.context && (
+                <TextCard title="Le contexte">
+                  <RichText data={campaign.context} className="text-gray" />
+                </TextCard>
+              )}
+              {campaign.stakes && (
+                <TextCard title="Les enjeux">
+                  <RichText data={campaign.stakes} className="text-gray" />
+                </TextCard>
+              )}
+            </div>
+          )}
+          {campaign.demand && (
+            <TextCard title="Ce qu'on demande" className="self-start bg-soft">
+              <RichText data={campaign.demand} />
+            </TextCard>
+          )}
         </section>
       )}
 
-      <TargetList targets={campaign.targets} citizen={citizen} lang={lang} mine={mine} />
+      {campaign.targets.length > 0 && (
+        <TargetList targets={campaign.targets} citizen={citizen} lang={lang} mine={mine} />
+      )}
     </>
+  )
+}
+
+function TextCard({
+  title,
+  className,
+  children,
+}: {
+  title: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <Card className={cn('min-w-0 p-[var(--pad)] wrap-anywhere', className)}>
+      <Display as="h3" className="mb-2.5 text-2xl">
+        {title}
+      </Display>
+      {children}
+    </Card>
   )
 }

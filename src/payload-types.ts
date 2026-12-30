@@ -268,6 +268,24 @@ export interface Interpellation {
     [k: string]: unknown;
   } | null;
   /**
+   * « Les enjeux » block, hidden when empty.
+   */
+  stakes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
    * « Ce qu'on demande » block.
    */
   demand?: {
@@ -779,6 +797,7 @@ export interface InterpellationsSelect<T extends boolean = true> {
   tagline?: T;
   photo?: T;
   context?: T;
+  stakes?: T;
   demand?: T;
   timeline?:
     | T

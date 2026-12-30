@@ -42,7 +42,7 @@
 Collections in `src/collections/`. Field and collection names are English; content is localized.
 
 - `organizations` : the nonprofits running campaigns. `slug` is the first URL segment.
-- `interpellations` : campaign — timeline, context/demand, per-channel default messages.
+- `interpellations` : campaign — timeline, context/stakes/demand, per-channel default messages.
 - `petitions` : campaign — text, tiers, extra signing-form fields.
 - `campaign-targets` : a person to contact, scoped to one interpellation; carries the channels.
 - `interpellation-submissions` : one declared « j'ai interpellé ».
@@ -100,7 +100,7 @@ Collections in `src/collections/`. Field and collection names are English; conte
 ## i18n
 
 - **Locales** : `fr` (default) + `en`, `fallback: true`.
-- **Localized** : editorial text a nonprofit authors — titles, taglines, context/demand, petition text, timeline and tier labels, field-definition labels, pre-written messages.
+- **Localized** : editorial text a nonprofit authors — titles, taglines, context/stakes/demand, petition text, timeline and tier labels, field-definition labels, pre-written messages.
 - **Not localized** : slugs, emails, handles, counters, and everything on the submission/signature side.
 - **Never combine `required: true` with `localized: true`** : Payload validates the locale being written and ignores the fallback chain, so saving an English translation would demand every mandatory French field be retyped. Use `requiredInDefaultLocale()` from `src/fields/validation.ts`.
 - **The admin interface is not localized** : field labels, descriptions and admin copy stay in English.
