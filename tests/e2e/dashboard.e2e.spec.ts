@@ -1,23 +1,14 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config'
 import { login } from '../helpers/login'
+import { oidcEmail, oidcOrganization, signInWithProvider } from '../helpers/signInWithProvider'
 
 const run = Date.now()
-// Must match the default user of `tests/helpers/oidcMockServer.ts`.
-const oidcEmail = 'e2e-campaigner@example.com'
 const linkEmail = `e2e-dashboard-${run}@example.com`
 const linkPseudo = `Alix ${run}`
 const admin = { email: `e2e-dashboard-admin-${run}@example.com`, password: 'test' }
-
-const signInWithProvider = async (page: Page) => {
-  await page.goto('/fr/dashboard')
-  await expect(page).toHaveURL('/fr/connexion?next=dashboard', { timeout: 30000 })
-  await page.getByRole('link', { name: 'Se connecter par SSO' }).click()
-  await expect(page).toHaveURL('/fr/dashboard', { timeout: 30000 })
-  await expect(page.getByText(`Connecté·e en tant que Camille (${oidcEmail})`)).toBeVisible()
-}
 
 test.describe('Dashboard', () => {
   const removeAccounts = async () => {
@@ -27,7 +18,7 @@ test.describe('Dashboard', () => {
     await payload.delete({ collection: 'magic-links', where })
     await payload.delete({
       collection: 'organizations',
-      where: { slug: { equals: 'e2e-oidc-org' } },
+      where: { slug: { equals: oidcOrganization } },
     })
   }
 
@@ -38,7 +29,7 @@ test.describe('Dashboard', () => {
     // The mock's user belongs to it.
     await payload.create({
       collection: 'organizations',
-      data: { name: 'Les Amis du vélo', slug: 'e2e-oidc-org' },
+      data: { name: 'Les Amis du vélo', slug: oidcOrganization },
     })
   })
 

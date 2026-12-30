@@ -32,11 +32,13 @@ export function TargetList({
   citizen,
   lang,
   mine,
+  preview,
 }: {
   targets: ResolvedTarget[]
   citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
+  preview: boolean
 }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>('moins')
@@ -145,7 +147,14 @@ export function TargetList({
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-[var(--gap)]">
           {sorted.map((target) => (
-            <TargetCard key={target.id} target={target} citizen={citizen} lang={lang} mine={mine} />
+            <TargetCard
+              key={target.id}
+              target={target}
+              citizen={citizen}
+              lang={lang}
+              mine={mine}
+              preview={preview}
+            />
           ))}
         </div>
       )}

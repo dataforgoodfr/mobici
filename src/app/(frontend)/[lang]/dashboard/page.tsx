@@ -41,7 +41,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
             <ul aria-labelledby="organizations" className="mt-2 mb-0 list-disc pl-6">
               {organizations.map(({ id, name, slug }) => (
                 <li key={id}>
-                  <Link href={`/${lang}/${slug}`} className="hover:underline">
+                  <Link href={dashboardPath(lang, slug)} className="hover:underline">
                     {name}
                   </Link>
                 </li>

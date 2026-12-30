@@ -13,7 +13,7 @@ import config from '@payload-config'
 
 /**
  * Server component — reads the account session (if any) on every render, so
- * the post-login `router.refresh()` in `LoginModal`/`AccountMenu` actually
+ * the post-login `router.refresh()` in `LoginModal` actually
  * reflects the newly-set cookie. Keep it server-side: a client-side TopNav
  * holding account state in `useState` would not pick up a cookie set by a
  * `fetch` response without extra plumbing this project doesn't build.

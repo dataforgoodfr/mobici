@@ -21,11 +21,13 @@ export function TargetCard({
   citizen,
   lang,
   mine,
+  preview,
 }: {
   target: ResolvedTarget
   citizen: AccountIdentity | null
   lang: Locale
   mine: CitizenSubmissions
+  preview: boolean
 }) {
   const done = mine.byTarget[target.id]
 
@@ -62,31 +64,37 @@ export function TargetCard({
           </span>
         ))}
       </div>
-      <InterpellerModal
-        target={target}
-        citizen={citizen}
-        lang={lang}
-        trigger={
-          // Once done, only the button changes: a line or a badge more would make
-          // every card of the row taller. It stays clickable, a repeat is welcome.
-          done ? (
-            <Button
-              variant="soft"
-              size="sm"
-              full
-              className="mt-1"
-              data-testid="target-done"
-              title={doneLabel(done, lang)}
-            >
-              Déjà interpellé·e
-            </Button>
-          ) : (
-            <Button size="sm" full className="mt-1">
-              Interpeller →
-            </Button>
-          )
-        }
-      />
+      {preview ? (
+        <Button size="sm" full className="mt-1" disabled>
+          Interpeller →
+        </Button>
+      ) : (
+        <InterpellerModal
+          target={target}
+          citizen={citizen}
+          lang={lang}
+          trigger={
+            // Once done, only the button changes: a line or a badge more would make
+            // every card of the row taller. It stays clickable, a repeat is welcome.
+            done ? (
+              <Button
+                variant="soft"
+                size="sm"
+                full
+                className="mt-1"
+                data-testid="target-done"
+                title={doneLabel(done, lang)}
+              >
+                Déjà interpellé·e
+              </Button>
+            ) : (
+              <Button size="sm" full className="mt-1">
+                Interpeller →
+              </Button>
+            )
+          }
+        />
+      )}
     </Card>
   )
 }

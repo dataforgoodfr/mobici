@@ -26,6 +26,7 @@
 - `/:lang/connexion/confirmer?token=` : the page an emailed magic link opens. Never redeems on load, not even via JS: mail scanners would burn the link.
 - `/:lang/connexion` : the sign-in page, and where a refused OIDC sign-in lands. `?next=dashboard` leads there afterwards.
 - `/:lang/dashboard` : the signed-in account and its organizations.
+- `/:lang/dashboard/:organization` : its interpellations, whatever their status. `/interpellations/new` and `/interpellations/:id` below it are the campaign editor.
 - `/admin` : Payload admin panel.
 - `/api/*` : Payload REST API. `/api/graphql` for GraphQL.
 - `/api/petitions/:id/recent-signatures` : custom endpoint returning only pseudo + city + date, so `petition-signatures` can stay admin-only and never expose citizen emails.
@@ -71,9 +72,11 @@ Collections in `src/collections/`. Field and collection names are English; conte
 - **`src/lib/signatures.ts` is the signature read and write path** : both the campaign page (through the Local API) and the `/api/petitions/:id/recent-signatures` endpoint call `listRecentSignatures()`, so pseudo + city + date only, no citizen email, stays defined in one place — and both ways a signature can be written (the direct one and magic-link redemption) go through `createSignature()`, so neither can drift from the other.
 - **`src/lib/organizations.ts` is the organization read path** : the one place an `organizations` document is turned into what components consume, the same way `campaigns.ts` / `resolveTarget()` / `signatures.ts` own their read paths.
 - **The dashboard writes through its own endpoints** (`src/endpoints/manageInterpellation.ts`) : the Local API skips access rules, so `getManagedInterpellation()` is the one check that a campaign belongs to the person's organizations. The organization is never read from the body, nor a media id: media have no organization to check.
+- **The dashboard and `/admin` share the same rich text** : `campaignRichText()` (the admin field), `cleanRichText()` (what the server accepts) and `rich-text-field.tsx` (the dashboard's editor) are one decision in three files. A format added to one only is lost when a campaign is saved from the other.
 - **`validateCampaignForm()` runs in the browser and on the server** (`src/lib/campaignForm.ts`) : its limits are the dashboard's only, `/admin` is free of them, so a longer text written there must be shortened before the dashboard saves again.
 - **The dashboard only writes French, and keeps the ids of array rows** : a row with a new id loses its English version, which stays editable in `/admin`.
 - **A campaign's address follows its name while it is a draft, then stops** : once published it has been shared.
+- **The campaign preview is the public page's own components, fed with the form** : so it cannot drift from the page. Whatever a visitor could act on takes a `preview` prop.
 - **`src/lib/submissions.ts` is the interpellation read and write path** : both ways a submission can be written (the direct one and magic-link redemption) go through `createSubmission()`, so neither can drift — the twin of `createSignature()`. It swallows nothing: a repeat is legal here, so any error from a redemption is a real one, unlike the signature arm's one-per-citizen forgiveness. `getCitizenSubmissions()` is the read side, one query per page rather than one per card.
 - **Public input limits (`src/lib/limits.ts`) are checked in the endpoints, not only by the collections** : collection validation runs at redemption, after the email has gone out.
 - **A citizen's own history is shown where it costs no layout** : the « déjà interpellé·e » mark is a colour and label swap on a button that already exists, because target cards share a grid row — anything that adds a line makes every card in the row taller. Same reason the personal total lives inside the header's already-floating stat card.

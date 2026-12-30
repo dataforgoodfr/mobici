@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
 
-const CONTROL_CLASS =
+export const CONTROL_CLASS =
   'w-full rounded-[var(--radius-sm)] border-[length:var(--bd-w)] border-ink bg-paper px-3.5 py-3 text-[0.95rem] font-semibold text-ink outline-none disabled:cursor-not-allowed disabled:bg-soft disabled:text-gray'
 
 function FieldLabel({

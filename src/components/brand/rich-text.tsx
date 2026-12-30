@@ -3,7 +3,8 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 
 import { cn } from '@/lib/utils'
 
-const RICH_TEXT_CLASS =
+/** Shared with the dashboard's editor, so that a text looks the same while it is written. */
+export const RICH_TEXT_CLASS =
   '[&>*+*]:mt-3 [&_a]:font-semibold [&_a]:underline [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:leading-normal [&_ul]:list-disc [&_ul]:pl-6'
 
 /**
