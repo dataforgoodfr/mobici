@@ -8,6 +8,9 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Otherwise `next dev` writes its own instructions into AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // sharp keeps its own native module (not bundled) ...
   serverExternalPackages: ['sharp'],
   // ... but even so, the `output: 'standalone'` file tracer can't follow

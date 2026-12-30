@@ -16,6 +16,8 @@ export const Media: CollectionConfig = {
       type: 'text',
       required: true,
     },
+    // The S3 plugin's own field, which it only adds when enabled: see `storagePlugin()`.
+    { name: '_objectKey', type: 'text', admin: { hidden: true, readOnly: true } },
   ],
   upload: true,
 }
