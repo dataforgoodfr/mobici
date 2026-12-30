@@ -42,10 +42,7 @@ export const Pages: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'draft',
-      options: [
-        { label: 'draft', value: 'draft' },
-        { label: 'published', value: 'published' },
-      ],
+      options: ['draft', 'published'],
       admin: {
         position: 'sidebar',
         description: 'Drafts are hidden from the public site.',

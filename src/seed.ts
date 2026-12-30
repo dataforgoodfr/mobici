@@ -525,6 +525,7 @@ export const seed = async (payload: Payload): Promise<void> => {
   }
 
   payload.logger.info(`petition signatures: ${CITIZENS.length} on zones-ecoles`)
+
   for (const [slug, title] of PAGES) {
     await upsert(
       payload,

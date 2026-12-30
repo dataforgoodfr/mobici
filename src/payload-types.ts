@@ -598,8 +598,6 @@ export interface MagicLink {
   createdAt: string;
 }
 /**
- * Drag the rows to set the order of the footer links.
- *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
@@ -615,6 +613,9 @@ export interface Page {
    * Drafts are hidden from the public site.
    */
   status: 'draft' | 'published';
+  /**
+   * Links follow the order of the pages list: drag its rows to change it.
+   */
   showInFooter?: boolean | null;
   text?: {
     root: {
